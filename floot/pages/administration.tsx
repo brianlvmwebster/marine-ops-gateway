@@ -6,6 +6,7 @@ import { maxCustomerExportBytes } from '../helpers/customerExport';
 import { maxPartsExportBytes, type PartExportRow } from '../helpers/partsExport';
 import Platform from './platform';
 import './administration.css';
+import { ROSyncUpload } from '../components/ROSyncUpload';
 
 const datasets = {
   customers: 'Customers', parts: 'Parts Inventory', ros: 'ROs', units: 'Units',
@@ -24,7 +25,7 @@ const statuses = {
 type Run = {
   id: string; dataset: Dataset; source: string; checked_at: string | null;
   applied_at: string | null; status: keyof typeof statuses;
-  summary: Partial<Record<'compared' | 'excluded' | 'added' | 'updated' | 'missing' | 'conflicts' | 'alreadyCurrent' | 'stockReview' | 'applied' | 'omitted', number>> & { note?: string };
+  summary: Partial<Record<'compared' | 'excluded' | 'added' | 'updated' | 'missing' | 'conflicts' | 'alreadyCurrent' | 'stockReview' | 'applied' | 'omitted' | 'baselines', number>> & { note?: string };
 };
 type Preview = { run: Run; preview: {
   number: string; name: string; outcome: 'add' | 'update' | 'conflict' | 'missing';
@@ -69,7 +70,7 @@ function parseWorkbook(file: File, area: ImportArea) {
 function findings(summary: Run['summary']) {
   const labels = { compared: 'checked', added: 'new', updated: 'updates', conflicts: 'conflicts',
     missing: 'missing from file', alreadyCurrent: 'already current', excluded: 'unnamed rows excluded',
-    stockReview: 'with stock quantities to review', applied: 'applied', omitted: 'outside preview size limit' } as const;
+    stockReview: 'with stock quantities to review', applied: 'applied', omitted: 'outside preview size limit', baselines: 'source baselines' } as const;
   const counts = (Object.keys(labels) as (keyof typeof labels)[]).filter(key => summary[key] !== undefined)
     .filter(key => ['compared', 'added', 'updated', 'conflicts'].includes(key) || !!summary[key])
     .map(key => `${summary[key]?.toLocaleString()} ${labels[key]}`);
@@ -204,7 +205,9 @@ function RecentImports({ company, tools }: { company: string; tools: string[] })
     {error && <p role="alert">{error}</p>}
     <div className="import-sections">{areaKeys.map(area => <section key={area} className="import-panel" aria-labelledby={`import-${area}`}>
       <h2 id={`import-${area}`}>{datasets[area]}</h2>
-      {(area === 'customers' || area === 'parts') && tools.includes(updateAreas[area].tools)
+      {area === 'ros' && tools.includes('service-desk') && tools.includes('customers')
+        ? <ROSyncUpload company={company} onRun={() => setRevision(value => value + 1)} />
+        : (area === 'customers' || area === 'parts') && tools.includes(updateAreas[area].tools)
         ? <WorkbookUpdate company={company} area={area} onRun={() => setRevision(value => value + 1)} />
         : <p className="import-muted">File updates aren’t available for this section.</p>}
       <div className="import-run-heading">

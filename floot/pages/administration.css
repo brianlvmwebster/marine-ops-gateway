@@ -12,6 +12,7 @@
 .import-customer,.import-review{display:grid;gap:var(--mo-gap)}
 .import-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--mo-gap);align-items:end;padding:var(--mo-gap);background:var(--surface);border-radius:var(--radius-md)}
 .import-upload label{min-width:0}
+.import-upload.ro-sync-upload{grid-template-columns:minmax(0,1fr)}
 .import-panel button{justify-self:start}
 .import-administration .import-upload button{width:100%}
 .import-run-heading{display:flex;align-items:center;justify-content:space-between;gap:6px var(--mo-gap);flex-wrap:wrap}

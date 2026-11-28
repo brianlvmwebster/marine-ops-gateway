@@ -7,12 +7,15 @@ import { customerDisplayName } from '../helpers/customerJobContact';
 import { LAKEVIEW_ID, PlatformError, requireManager, requireSameOrigin } from './policy';
 import { platformStore } from './store';
 import { partsInputRows, partsUpdatePlan, writePartsUpdate } from './parts-update';
+import { maxROUploadBytes } from '../helpers/roExport';
+import { roInputRows, roUpdatePlan } from './ro-update';
 
 const dataset = z.enum(['customers', 'parts', 'ros', 'units']);
 const runId = z.string().regex(/^[1-9]\d{0,17}$/);
 const imports = {
   customers: { source: 'Lightspeed Customer Bulk', tool: 'customers', maxBytes: maxCustomerExportBytes },
   parts: { source: 'Lightspeed Parts Inventory Bulk', tool: 'parts-inventory', maxBytes: maxPartsUploadBytes },
+  ros: { source: 'Lightspeed ROs + RO Jobs + RO Units', tool: 'service-desk', maxBytes: maxROUploadBytes },
 } as const;
 type ImportArea = keyof typeof imports;
 const field = z.string().trim().max(500);
@@ -130,6 +133,7 @@ async function plan(sql: any, company: string, sourceRows: Map<string, Source>) 
 }
 
 async function runPlan(sql: any, company: string, area: ImportArea, rows: unknown) {
+  if (area === 'ros') return roUpdatePlan(sql, company, roInputRows.parse(rows));
   if (area === 'parts') {
     const result = await partsUpdatePlan(sql, company, partsInputRows.parse(rows));
     return { ...result, write: (tx: any) => writePartsUpdate(tx, company, result) };
@@ -159,6 +163,8 @@ export function importUpdatesStore(sql: any) {
   const platform = platformStore(sql);
   async function access(actor: number, company: string, area?: ImportArea) {
     if (area === 'parts' && company !== LAKEVIEW_ID) throw new PlatformError(403, 'Parts Inventory is Lakeview-only.');
+    if (area === 'ros' && company !== LAKEVIEW_ID) throw new PlatformError(403, 'RO sync is Lakeview-only.');
+    if (area === 'ros') await platform.toolAccess(actor, company, 'customers');
     if (area) return requireManager(await platform.toolAccess(actor, company, imports[area].tool));
     const [membership] = await sql`
       SELECT m.company_id,m.role,m.status,c.status AS company_status FROM platform_memberships m
@@ -234,7 +240,7 @@ export function importUpdatesHandler(store: ReturnType<typeof importUpdatesStore
       }
       if (request.method === 'POST') {
         requireSameOrigin(request);
-        const route = /^\/_api\/import-updates\/(customers|parts)\/(check|apply)$/.exec(url.pathname);
+        const route = /^\/_api\/import-updates\/(customers|parts|ros)\/(check|apply)$/.exec(url.pathname);
         if (route) {
           const area = route[1] as ImportArea;
           const body = () => readBody(request, imports[area].maxBytes);
