@@ -1,6 +1,6 @@
 # Production migration status — November 28, 2026
 
-The production runtime is deployed privately and is not yet ready for cutover. Floot and Vercel remain live; main has not been promoted. Development is the working branch. Outlook must remain paused.
+The production runtime is deployed through Firebase Hosting and is not yet ready for canonical-domain cutover. Floot and Vercel remain live; main has not been promoted. Development is the working branch. Outlook must remain paused.
 
 ## Verified preparation
 
@@ -26,8 +26,10 @@ Detailed backups and records remain outside Git. See IMPORT_AUDIT.md for count-o
 
 ## Firebase Hosting continuation
 
-The owner declined a load balancer. No load balancer was created; the unused reserved IP, pending certificate and DNS authorization were removed. Firebase was added to the existing marine-ops project after explicit terms approval, with Analytics disabled. Hosting version sites/marine-ops/versions/f19978f4b53a3333 is finalized but not released. It rewrites requests to marine-ops-production in us-east1. The custom domain is registered but DNS is unchanged.
+The owner declined a load balancer. No load balancer was created; the unused reserved IP, pending certificate and DNS authorization were removed. Firebase was added to the existing marine-ops project after explicit terms approval, with Analytics disabled. Hosting version sites/marine-ops/versions/f19978f4b53a3333 is released at https://marine-ops.web.app (release 1795883245888000). It rewrites requests to marine-ops-production in us-east1. The custom domain is registered but DNS is unchanged.
 
-Production now uses Firebase-compatible __session cookies for encrypted login state and the application session, with duplicate-cookie rejection and replay tests. Health routes are /health and /ready. The owned marine-ops.web.app origin is explicitly allowlisted for pre-cutover verification. Its additional Entra callback and Cloud Run public invocation await explicit approval. The latter was blocked by automatic approval review; application authentication remains required for data access.
+Production now uses Firebase-compatible __session cookies for encrypted login state and the application session, with duplicate-cookie rejection and replay tests. Health routes are /health and /ready. The owned marine-ops.web.app origin is explicitly allowlisted for pre-cutover verification. The owner explicitly approved its additional Entra callback and allUsers/run.invoker on marine-ops-production. Both were applied after approval. Application authentication remains required for data access; public checks confirm anonymous library access returns 401. The first live test exposed Firebase Host rewriting; an exact owned-host check now selects the verification callback using X-Forwarded-Host and rejects arbitrary or multi-host values. Microsoft first-login consent remains pending.
 
 The existing billing account is still a Google Cloud free trial, shown in Firebase as expiring January 20, 2027. No billing upgrade was performed. This must be resolved before trial expiry to avoid service interruption.
+
+Build 98146726-248e-4662-a9b4-4d8433f7bf89 passed and image sha256:d0dc9241eeefd09483ad30b11ca998e2399f3bb5c489b7b151c2d9fa33ebda2e deployed as marine-ops-production-00003-kfh. Live Firebase login now returns the approved Firebase callback and __session cookie. Health, SQL readiness and frontend return 200 with no-store. Development/main GitHub deployment workflow is prepared locally; its OIDC trust and scoped deployer grants require explicit approval after automatic review rejected them. DNS remains unchanged; GoDaddy access and existing three Lakeview A records with 600-second TTL verified.

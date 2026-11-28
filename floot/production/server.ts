@@ -17,7 +17,7 @@ import {repairOrdersHandler,repairOrdersStore} from '../platform/repair-orders';
 import {serve} from '@hono/node-server';
 import {serveStatic} from '@hono/node-server/serve-static';
 import superjson from 'superjson';
-import {productionOnly} from './config.ts';
+import {productionOnly,productionRequestOrigin} from './config.ts';
 import {microsoftLogin,lakeviewTenant} from './microsoft-login.mjs';
 import {loginStore} from './login-store.ts';
 import {setServerSession} from '../helpers/getSetServerSession';
@@ -94,12 +94,11 @@ app.all('/__dev/*',c=>c.notFound());app.all('/static/*',c=>c.notFound());
 app.use('*',serveStatic({root:'./dist'}));app.get('*',serveStatic({path:'./dist/index.html'}));
 app.onError((error,c)=>{console.error('Request failed:',error.name);return c.json({error:'Request failed.'},500);});
 // Cloud Run terminates TLS before Node. Use the configured public origin for CSRF checks,
-// never a caller-controlled forwarded-host/proto header. The optional verification
-// hostname is an exact deployment-owned allowlist entry checked at startup.
+// forwarded hosts can only select the exact deployment-owned verification origin.
+// Every other value falls back to the configured canonical origin; proto is ignored.
 const server=serve({fetch:request=>{
  const url=new URL(request.url);
- const verified=process.env.VERIFICATION_ORIGIN;
- const origin=verified&&url.hostname===new URL(verified).hostname?verified:process.env.PUBLIC_ORIGIN;
+ const origin=productionRequestOrigin(request);
  if(origin)request=new Request(new URL(url.pathname+url.search,origin),request);
  return app.fetch(request);
 },hostname:'0.0.0.0',port:Number(process.env.PORT||8080)});

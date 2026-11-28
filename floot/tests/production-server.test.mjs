@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {productionOnly} from '../production/config.ts';
+import {productionOnly,productionRequestOrigin} from '../production/config.ts';
 const environment={APP_ENV:'production',GOOGLE_CLOUD_PROJECT:'marine-ops',DATABASE_URL:'postgres://test:test@localhost/marine_ops_production',FLOOT_DATABASE_URL:'',JWT_SECRET:'test-only-session-secret-that-is-long-enough',PUBLIC_ORIGIN:'https://lakeviewwebster.marineopstech.net',VERIFICATION_ORIGIN:'',MICROSOFT_CLIENT_ID:'4b08a629-065a-4e50-a273-809fe9cdf79f',MICROSOFT_PRIVATE_KEY:'test-placeholder-not-used-for-authentication',MICROSOFT_CERTIFICATE_THUMBPRINT:'test-placeholder',CALENDAR_SYNC_DISABLED:'true',CLOUD_SQL_CONNECTION_NAME:''};
 test('production rejects staging data, alternate hosts, and enabled Outlook sync',()=>{
  const saved={...process.env};try{
@@ -22,4 +22,16 @@ test('production runtime denies anonymous APIs, legacy login, and integration wr
   assert.equal((await fetch('http://127.0.0.1:18090/_api/auth/microsoft_login_callback?code=bad&state=bad')).status,401);
   assert.equal((await fetch('http://127.0.0.1:18090/static/__dev/notes/test')).status,404);
  }finally{child.kill();}
+});
+
+test('Firebase forwarding selects only the owned verification origin',()=>{
+ const saved={...process.env};try{
+  Object.assign(process.env,environment,{VERIFICATION_ORIGIN:'https://marine-ops.web.app'});productionOnly();
+  const incoming='http://marine-ops-production-914300457968.us-east1.run.app/login';
+  assert.equal(productionRequestOrigin(new Request(incoming,{headers:{'x-forwarded-host':'marine-ops.web.app'}})),'https://marine-ops.web.app');
+  for(const host of ['evil.invalid','marine-ops.web.app.evil.invalid','marine-ops.web.app, evil.invalid','https://marine-ops.web.app'])
+   assert.equal(productionRequestOrigin(new Request(incoming,{headers:{'x-forwarded-host':host}})),environment.PUBLIC_ORIGIN);
+  delete process.env.VERIFICATION_ORIGIN;
+  assert.equal(productionRequestOrigin(new Request(incoming,{headers:{'x-forwarded-host':'marine-ops.web.app'}})),environment.PUBLIC_ORIGIN);
+ }finally{process.env=saved;}
 });

@@ -7,3 +7,13 @@ export function productionOnly(){
  if(process.env.MICROSOFT_CLIENT_ID!=='4b08a629-065a-4e50-a273-809fe9cdf79f'||!process.env.MICROSOFT_PRIVATE_KEY||!process.env.MICROSOFT_CERTIFICATE_THUMBPRINT)throw new Error('Production Microsoft certificate required');
  if(process.env.CALENDAR_SYNC_DISABLED!=='true')throw new Error('Outlook must remain paused during migration');
 }
+
+// Firebase changes Host to the Cloud Run target and preserves the public host here.
+// This header can only select an already allowlisted owned host, never an arbitrary origin.
+export function productionRequestOrigin(request:Request){
+ const verified=process.env.VERIFICATION_ORIGIN;
+ if(verified){const host=new URL(verified).host;
+  if(new URL(request.url).host===host||request.headers.get('x-forwarded-host')===host)return verified;
+ }
+ return process.env.PUBLIC_ORIGIN!;
+}
