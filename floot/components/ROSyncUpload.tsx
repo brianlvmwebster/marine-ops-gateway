@@ -18,6 +18,7 @@ function parse(file:File,kind:ROExportKind){
 }
 export function ROSyncUpload({company,onRun}:{company:string;onRun:()=>void}){
   const [files,setFiles]=useState<Partial<Record<ROExportKind,File>>>({});
+  const [selection,setSelection]=useState(0);
   const [review,setReview]=useState<{result:Review;bundle:ROExportBundle}|null>(null);
   const [busy,setBusy]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState('');
   const [page,setPage]=useState(0),[filter,setFilter]=useState('all');
@@ -40,14 +41,14 @@ export function ROSyncUpload({company,onRun}:{company:string;onRun:()=>void}){
   }
   async function apply(){
     if(!review||busy)return;setBusy('Applying RO sync…');setError('');
-    try{const result=await request<{applied:number}>('apply',{id:review.result.run.id,rows:[review.bundle]});setMessage(`${result.applied.toLocaleString()} repair orders synced. Held conflicts and records outside these exports were left in place.`);setReview(null);}
+    try{const result=await request<{applied:number}>('apply',{id:review.result.run.id,rows:[review.bundle]});setMessage(`${result.applied.toLocaleString()} repair orders synced. Held conflicts and records outside these exports were left in place. Uploaded files have been cleared.`);setReview(null);setFiles({});setSelection(value=>value+1);}
     catch(failure){setError((failure as Error).message);}finally{setBusy('');onRun();}
   }
   const rows=review?.result.preview.filter(row=>filter==='all'||row.outcome===filter)||[];
   const summary=review?.result.run.summary;
   return <div className="import-customer">
     <p>Select all three Lightspeed exports for the same scope. Check them together, review the findings, then apply one RO sync.</p>
-    <form className="import-upload ro-sync-upload" onSubmit={check}>
+    <form key={selection} className="import-upload ro-sync-upload" onSubmit={check}>
       {kinds.map(kind=><label key={kind} htmlFor={'ro-sync-'+kind}>{labels[kind]} (.xls or .xlsx)
         <input id={'ro-sync-'+kind} type="file" accept=".xls,.xlsx" disabled={!!busy} onChange={event=>{setFiles({...files,[kind]:event.target.files?.[0]});setReview(null);setError('');setMessage('');}}/>
       </label>)}

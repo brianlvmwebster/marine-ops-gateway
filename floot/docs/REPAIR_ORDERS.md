@@ -1,5 +1,7 @@
 # Repair Orders
 
+The November 28 production release includes the Administration uploader and RO routes. Uploaded Excel workbooks are never persisted to cloud storage: the browser parses them in a worker, sends the temporary parsed bundle for check/apply, and clears its file selections and bundle after a successful apply. Only accepted mapped source baselines and count/status audit records remain alongside the operational data. The user's original local files are not deleted.
+
 Open **Service → Repair Orders** in Marine Ops staging. The management page searches repair order numbers, customer names, vessel descriptions and VINs. It filters by Service status and defaults to the latest promised date. Other sort options include earliest promised date, creation date, most recent update and customer name.
 
 The Promised field uses the Lightspeed Date & Time Promised in Eastern Time where supplied. Repair Order details also show the original creation date. Promised times can be entered on new and editable orders. The promised date does not schedule an appointment or change the service date.

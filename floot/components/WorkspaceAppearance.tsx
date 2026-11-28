@@ -23,7 +23,7 @@ export function WorkspaceAppearance(){
  return <div className="workspace-appearance">
   <a href="/" className="workspace-wordmark">MARINE OPS <span>WORKSPACE</span></a>
   <div className="workspace-appearance-actions">
-   <span className="workspace-environment">STAGING</span>
+   {import.meta.env.VITE_APP_ENV==='staging'&&<span className="workspace-environment">STAGING</span>}
    <div className="workspace-appearance-field">
    <label htmlFor="workspace-theme">Theme</label>
    <select id="workspace-theme" value={theme} onChange={e=>changeTheme(e.target.value)}>

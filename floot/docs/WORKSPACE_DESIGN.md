@@ -1,5 +1,7 @@
 # Workspace appearance
 
+The November 28 production release enables the same company workspace, nine-theme picker and two navigation layouts in both standalone environments. Only staging displays the staging badge/banner and test login. Saved appearance preferences initialize before rendering in production as well as staging. Administration imports, Repair Orders and Inventory are available through the shared navigation; the job unit picker is also enabled in production. Print pages continue to omit the appearance toolbar.
+
 The **Layout** menu in staging switches between two arrangements. **Sidebar** keeps grouped, collapsible navigation on the left with rounded controls and a subtle dotted workspace background. **Top navigation** moves the same destinations into dropdowns along the top, uses tighter spacing and lower-radius controls with a fine beveled edge, and uses the existing Lakeview aerial photo on the gateway. Both layouts keep the same labels and actions. Narrow screens collapse navigation under **Menu**, stack form controls, and keep wide tables scrollable inside their panels.
 
 Shared field heights and spacing apply to Administration, customer and unit forms, parts inventory, Service Desk filters and dialogs, and mapping toolbars. Buttons distinguish primary actions from secondary controls, and audit statuses combine color and text. Embedded workspaces have their own internal control systems.
