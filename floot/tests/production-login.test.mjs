@@ -64,3 +64,11 @@ test('Firebase forwards one session cookie through PKCE and replaces it without 
 test('calendar authorization uses verified login and refuses a failed credential save',async()=>{
  for(const denied of [false,true]){const f=await flow({calendar:true,calendarDenied:denied,next:'/dockscheduler'});const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));assert.equal(r.status,denied?401:303);assert.equal(f.result().calendarSaved,denied?0:1);assert.equal(f.result().saved,denied?0:1);assert.equal((await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}))).status,401);}
 });
+
+test('calendar reconnect returns only to the allowlisted form route',async()=>{
+ const f=await flow({calendar:true,next:'/dockscheduler/add-job?outlook=connected'});
+ const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));
+ assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/dockscheduler/add-job?outlook=connected');
+ const bad=await flow({calendar:true,next:'/dockscheduler/add-job?outlook=connected&next=https://evil.invalid'});
+ assert.equal((await bad.auth.callback(new Request(bad.callback,{headers:{cookie:bad.cookie}}))).headers.get('location'),'/');
+});

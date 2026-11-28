@@ -171,7 +171,7 @@ export function DockNewJob() {
     setConnecting(true);
     setCalendarError('');
     try { sessionStorage.setItem('lakeview-outlook-schedule', requestedSchedule); } catch {}
-    try { const result = await request('/api/calendar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!result.url) throw new Error('Calendar connection is unavailable here.'); window.location.assign(result.url); }
+    try { const result = await request('/api/calendar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!result.url) throw new Error('Calendar connection is unavailable here.'); (window.top || window).location.assign(result.url); }
     catch (failure) { setCalendarError(failure.message); }
     finally { setConnecting(false); }
   }
