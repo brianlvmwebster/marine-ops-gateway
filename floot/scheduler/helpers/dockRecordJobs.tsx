@@ -14,12 +14,13 @@ import { recordMetadata } from './dockJobMetadata';
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export function editFields(row) {
   const job = translateRecord(row);
-  return { firstName: job.firstName, lastName: job.lastName, phone: job.phone, email: job.email, roNumber: job.roNumber, street: [job.houseNumber, job.street].filter(Boolean).join(' ') || job.address || '', city: job.town, state: job.state, zip: job.zip, bodyOfWater: job.bodyOfWater, workDescription: job.workDescription, notes: job.notes, appointmentLabel: job.appointment, date: job.appointmentDate || null, time: Number.isFinite(job.appointmentTimeMinutes) ? `${String(Math.floor(job.appointmentTimeMinutes / 60)).padStart(2, '0')}:${String(job.appointmentTimeMinutes % 60).padStart(2, '0')}` : '' };
+  return { salesDelivery: job.salesDelivery, customerId: job.customerId, firstName: job.firstName, lastName: job.lastName, phone: job.phone, email: job.email, roNumber: job.roNumber, street: [job.houseNumber, job.street].filter(Boolean).join(' ') || job.address || '', city: job.town, state: job.state, zip: job.zip, bodyOfWater: job.bodyOfWater, workDescription: job.workDescription, notes: job.notes, appointmentLabel: job.appointment, date: job.appointmentDate || null, time: Number.isFinite(job.appointmentTimeMinutes) ? `${String(Math.floor(job.appointmentTimeMinutes / 60)).padStart(2, '0')}:${String(job.appointmentTimeMinutes % 60).padStart(2, '0')}` : '' };
 }
 export function translateRecord(row, importHeaders = []) {
   const rowNumber = Number(row.sequence_id) + 1;
   return {
     ...translateRow_(row.data, rowNumber), ...waterFields(row.data), photos: readPhotos(row.data),
+    salesDelivery: row.data._MarineOpsSalesDelivery === true, customerId: row.data._MarineOpsCustomerId || null,
     jobId: row.id, version: row.version, scheduleId: row.schedule_id || DEFAULT_SCHEDULE,
     ...recordMetadata(row, importHeaders),
     ...(row.deletion_request_id && !row.deleted_at ? { deletionPending: true, deletionRequestId: row.deletion_request_id } : {}),
@@ -108,6 +109,8 @@ export function createRecordJobs({ database = recordDb, geocode = geocodeAddress
         'Contact Phone': fields.phone, 'RO#': fields.roNumber, 'Description of Work': fields.workDescription,
         ...(fields.email !== undefined ? { 'Contact Email': fields.email } : {}),
         Notes: fields.notes, Appointment: fields.appointmentLabel,
+        ...(fields.salesDelivery !== undefined ? {_MarineOpsSalesDelivery:fields.salesDelivery} : {}),
+        ...(fields.customerId !== undefined ? {_MarineOpsCustomerId:fields.customerId} : {}),
         [waterFields(row.data).isOther ? 'Other Body' : 'Body of Water']: fields.bodyOfWater,
         ...(addressChanged ? { 'Product Location/Address': `Street Name: ${fields.street}\nCity: ${fields.city}\nState: ${fields.state}\nPostal Code: ${fields.zip}`, Latitude: '', Longitude: '' } : {}),
       };

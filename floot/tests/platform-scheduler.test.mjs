@@ -31,9 +31,9 @@ test('scheduler local appointments, shared contacts, idempotency, revisions, pho
   await db`update platform_entitlements set status='disabled' where company_id=${LAKEVIEW_ID} and tool_key='customers'`;
   assert.equal((await call('entries',{...entry,customerId})).status,403);
   await db`update platform_entitlements set status='enabled' where company_id=${LAKEVIEW_ID} and tool_key='customers'`;
-  const linkedEntry={...entry,customerId,email:'job@example.invalid',phone:'5552222'};
+  const linkedEntry={...entry,salesDelivery:true,customerId,email:'job@example.invalid',phone:'5552222'};
   const first=await success('entries',linkedEntry),again=await success('entries',linkedEntry);assert.equal(first.job.jobId,again.job.jobId);assert.equal(again.alreadySaved,true);
-  assert.equal(first.job.email,'job@example.invalid');
+  assert.equal(first.job.email,'job@example.invalid');assert.equal(first.job.salesDelivery,true);assert.equal(first.job.customerId,customerId);
   assert.equal((await call('entries',entry)).status,409);
   assert.equal((await call('entries',{...entry,requestId:randomUUID()})).status,409);
   const [raw]=await db`select calendar,data from scheduler_jobs where id=${first.job.jobId}`;assert.equal(raw.calendar,null);assert.equal(raw.data._MarineOpsDuration,90);
@@ -43,7 +43,7 @@ test('scheduler local appointments, shared contacts, idempotency, revisions, pho
   job=await success('jobs',{action:'setNotes',identity:identity(),args:[job.rowNumber,'Updated']});assert.equal(job.notes,'Updated');assert.equal((await call('jobs',{action:'setNotes',identity:stale,args:[job.rowNumber,'Lost update']})).status,409);
   job=await success('jobs',{action:'setCompleted',identity:identity(),args:[job.rowNumber,true,'Test Crew','2035-06-15']});assert.equal(job.completionSignature,'Test Crew');
   const bytes=await sharp({create:{width:2,height:2,channels:3,background:'white'}}).jpeg().toBuffer();job=await success('jobs',{action:'setPhotos',identity:identity(),args:[job.rowNumber,[{name:'Fixture',dataUrl:'data:image/jpeg;base64,'+bytes.toString('base64')}]]});assert.equal(job.photos.length,1);
-  const edit=await success('entries?jobId='+job.jobId);assert.equal(edit.fields.email,'job@example.invalid');const edited=await success('entries?_action=edit',{identity:identity(),requestId:randomUUID(),fields:{...edit.fields,email:'crew@example.invalid',notes:'Edited'}});job=edited.job;assert.equal(job.photos.length,1);assert.equal(job.completionSignature,'Test Crew');assert.equal(job.notes,'Edited');assert.equal(job.email,'crew@example.invalid');
+  const edit=await success('entries?jobId='+job.jobId);assert.equal(edit.fields.email,'job@example.invalid');const edited=await success('entries?_action=edit',{identity:identity(),requestId:randomUUID(),fields:{...edit.fields,email:'crew@example.invalid',notes:'Edited',salesDelivery:false}});job=edited.job;assert.equal(job.photos.length,1);assert.equal(job.completionSignature,'Test Crew');assert.equal(job.notes,'Edited');assert.equal(job.email,'crew@example.invalid');assert.equal(job.salesDelivery,false);assert.equal(job.customerId,customerId);
   assert.equal((await call('calendar?action=create&scheduleId='+schedule,{})).status,403);assert.equal((await call('sync',{})).status,403);
   const receipt=randomUUID();await success('entries?_action=delete',{identity:identity(),requestId:receipt,confirmed:true});await success('entries?_action=delete',{identity:identity(),requestId:receipt,confirmed:true});assert.equal((await success('records')).records.length,1);assert.ok((await success('records')).records[0].deletedAt);
   const newSchedule=randomUUID();await success('schedules',{id:newSchedule,action:'create',name:'New'});await success('schedules',{id:newSchedule,action:'archive',archived:true});await success('schedules?_action=delete',{id:newSchedule,confirmed:true});

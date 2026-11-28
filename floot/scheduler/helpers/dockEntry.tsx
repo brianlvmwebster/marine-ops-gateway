@@ -7,6 +7,14 @@ export function validateJobFields(input, { required = true } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new AppError('Enter the job details.');
   const limits = { firstName: 100, lastName: 100, street: 250, city: 100, state: 50, zip: 20, phone: 50, roNumber: 100, bodyOfWater: 200, workDescription: 4000, notes: 20000 };
   const result = {};
+  if(input.salesDelivery !== undefined){
+    if(typeof input.salesDelivery !== 'boolean')throw new AppError('Sales / Product Delivery must be checked or unchecked.');
+    result.salesDelivery=input.salesDelivery;
+  }
+  if(input.customerId !== undefined){
+    if(input.customerId !== null && (typeof input.customerId !== 'string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(input.customerId)))throw new AppError('Choose a valid shared customer.');
+    result.customerId=input.customerId?.toLowerCase()??null;
+  }
   for (const [key, max] of Object.entries(limits)) {
     if (input[key] !== undefined && (typeof input[key] !== 'string' || input[key].length > max || /\x00/.test(input[key]))) throw new AppError(`${key} must be text of at most ${max} characters.`);
     result[key] = (input[key] || '').trim();
@@ -47,6 +55,7 @@ export function entrySource(entry, appointment) {
     'Contact Phone': entry.phone,
     ...(entry.email ? { 'Contact Email': entry.email } : {}),
     ...(entry.customerId ? { _MarineOpsCustomerId: entry.customerId } : {}),
+    _MarineOpsSalesDelivery: entry.salesDelivery === true,
     'RO#': entry.roNumber,
     'Description of Work': entry.workDescription,
     Notes: entry.notes,

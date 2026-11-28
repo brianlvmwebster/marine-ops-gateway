@@ -1,12 +1,13 @@
 // @ts-nocheck
 // Existing scheduler interface preserved for migration.
+import {DockRepairOrderPicker} from './DockRepairOrderPicker';
 import {DockAppointmentTitle} from './DockAppointmentTitle';
 import {defaultAppointmentTitle} from '../helpers/dockAppointmentTitle';
 import { dockBookingWindow, dockBookingDayAllowed, dockBookingWindowLabel } from '../helpers/dockBookingWindow';
 import { dockFetch } from '../helpers/dockFetch';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Alert, Anchor, Badge, Button, Container, Divider, Group, Loader, Modal, NativeSelect, Paper, PasswordInput, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Checkbox, Container, Divider, Group, Loader, Modal, NativeSelect, Paper, PasswordInput, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { IconArrowLeft, IconCalendar, IconCheck } from '@tabler/icons-react';
 import { Provider, setAppTheme } from './DockTheme';
@@ -27,7 +28,7 @@ const requestedSchedule = (() => {
   catch { return ''; }
 })();
 const draftKey = editMode ? `lakeview-edit-job-${editId}` : (requestedSchedule ? `lakeview-new-job-${requestedSchedule}` : 'lakeview-new-job');
-const empty = { firstName: '', lastName: '', phone: '', email: '', roNumber: '', street: '', city: '', state: 'MA', zip: '', bodyOfWater: '', workDescription: '', notes: '' };
+const empty = { salesDelivery: false, firstName: '', lastName: '', phone: '', email: '', roNumber: '', street: '', city: '', state: 'MA', zip: '', bodyOfWater: '', workDescription: '', notes: '' };
 function initialDraft() {
   try { const saved = JSON.parse(sessionStorage.getItem(draftKey)); if (saved?.requestId) return { ...empty, ...saved, scheduleId: saved.scheduleId || requestedSchedule || '00000000-0000-4000-8000-000000000001' }; } catch {}
   return { ...empty, scheduleId: requestedSchedule, requestId: crypto.randomUUID(), date: null, duration: '120', start: null, appointmentLabel: '', time: '' };
@@ -70,9 +71,9 @@ export function DockNewJob() {
     setSelectedCustomer(customer);
     setSelectedAddress('');
     setDraft(previous => {
-      if (!customer) return { ...previous, customerId: undefined };
+      if (!customer) return { ...previous, customerId: null, roNumber: '' };
       const location = selectedAddress ? applyAddress(previous, { street: '', city: '', state: 'MA', zip: '' }, null) : previous;
-      return { ...location, ...customerJobContact(customer), customerId: customer.id };
+      return { ...location, ...customerJobContact(customer), customerId: customer.id, roNumber: '' };
     });
   }
   function selectSavedAddress(id, address) {
@@ -213,9 +214,11 @@ export function DockNewJob() {
           <div className="entry-columns">
             <Paper withBorder p="lg" radius="lg"><Stack gap="md"><Title order={2} size="h4">Customer &amp; job details</Title><fieldset disabled={locked || saving || !recordLoaded} className="entry-fieldset"><Stack gap="md">
               {!editMode && <NativeSelect label="Schedule / season" value={draft.scheduleId || ''} onChange={event => setField('scheduleId', event.currentTarget.value)} required data={[{ value: '', label: 'Choose a schedule', disabled: true }, ...schedules.map(item => ({ value: item.id, label: item.name + (item.archived ? ' · Archived' : ''), disabled: item.archived }))]} />}
-              {!editMode && <DockCustomerPicker disabled={locked || saving} selected={selectedCustomer}
+              {<DockCustomerPicker disabled={locked || saving} selected={selectedCustomer}
                 selectedAddress={selectedAddress} onCustomer={selectCustomer} onAddress={selectSavedAddress} />}
               <SimpleGrid cols={{ base: 1, xs: 2 }}>{input('firstName', 'First name', !draft.lastName.trim(), { maxLength: 100, autoComplete: 'given-name' })}{input('lastName', 'Last name', !draft.firstName.trim(), { maxLength: 100, autoComplete: 'family-name' })}{input('phone', 'Contact phone', false, { type: 'tel', maxLength: 50 })}{input('email', 'Contact email', false, { type: 'email', maxLength: 254 })}{input('roNumber', 'RO number', false, { maxLength: 100 })}</SimpleGrid>
+              <DockRepairOrderPicker customerId={draft.customerId} disabled={locked || saving || !recordLoaded} onSelect={number=>setField('roNumber',number)} />
+              <Checkbox label="Sales / Product Delivery" description="Flag this job for sales or product delivery." checked={draft.salesDelivery===true} onChange={event=>setField('salesDelivery',event.currentTarget.checked)} />
               <Divider label="Job location" labelPosition="left" />
               <AddressInput value={draft.street} onChange={value => setField('street', value)} onSelect={(address, match) => setDraft(previous => applyAddress(previous, address, match))} onResolving={setAddressResolving} request={request} disabled={locked || saving || !recordLoaded} required={!editMode} />
               <SimpleGrid cols={{ base: 1, xs: 3 }}>{input('city', 'Town / city', true, { autoComplete: 'address-level2', maxLength: 100 })}{input('state', 'State', true, { autoComplete: 'address-level1', maxLength: 50 })}{input('zip', 'ZIP code', false, { autoComplete: 'postal-code', maxLength: 20 })}</SimpleGrid>

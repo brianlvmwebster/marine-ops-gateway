@@ -126,7 +126,7 @@ export function createCalendar({ token = dockOutlookToken, request = fetch, now 
       const desired={
         start:{dateTime:start.toISOString(),timeZone:'UTC'},end:{dateTime:start.add(duration,'minute').toISOString(),timeZone:'UTC'},
         location:{displayName:job.address||job.rawAddress||''},
-        body:{contentType:'text',content:`${job.workDescription||''}\n\nBody of water: ${job.bodyOfWater||''}\nRO#: ${job.roNumber||''}\nPhone: ${job.phone||''}\n\n${job.notes||''}`}
+        body:{contentType:'text',content:`${job.workDescription||''}\n\nJob type: ${job.salesDelivery?'Sales / Product Delivery':'Service'}\nBody of water: ${job.bodyOfWater||''}\nRO#: ${job.roNumber||''}\nPhone: ${job.phone||''}\n\n${job.notes||''}`}
       };
       try {
         await graph(path,{method:'PATCH',headers:{...(existing['@odata.etag']?{'If-Match':existing['@odata.etag']}:{})},body:JSON.stringify(desired)});
@@ -172,7 +172,7 @@ export function createCalendar({ token = dockOutlookToken, request = fetch, now 
         method: 'POST', body: JSON.stringify({
           transactionId: entry.requestId,
           subject: entry.appointmentTitle || `Dock & lift service: ${entry.firstName} ${entry.lastName}`,
-          body: { contentType: 'text', content: `${entry.workDescription}\n\n${entry.scheduleName ? `Schedule: ${entry.scheduleName}\n` : ''}Body of water: ${entry.bodyOfWater}\nRO#: ${entry.roNumber || '—'}\nPhone: ${entry.phone || '—'}\n\n${entry.notes}` },
+          body: { contentType: 'text', content: `${entry.workDescription}\n\n${entry.scheduleName ? `Schedule: ${entry.scheduleName}\n` : ''}Job type: ${entry.salesDelivery?'Sales / Product Delivery':'Service'}\nBody of water: ${entry.bodyOfWater}\nRO#: ${entry.roNumber || '—'}\nPhone: ${entry.phone || '—'}\n\n${entry.notes}` },
           start: { dateTime: slot.start, timeZone: 'UTC' }, end: { dateTime: slot.end, timeZone: 'UTC' },
           location: { displayName: `${entry.street}, ${entry.city}, ${entry.state} ${entry.zip}` },
           showAs: 'busy', isReminderOn: false,

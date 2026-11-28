@@ -99,6 +99,8 @@ function JobCard({ job }) {
       <UnstyledButton onClick={open} className="job-open"><Text fw={650} size="sm" className="customer-name">{job.fullName || 'Customer'}</Text></UnstyledButton>
       <Badge variant="light" color={job.completed ? 'teal' : 'lakeview'} size="xs">{job.completed ? 'Completed' : 'To do'}</Badge>
     </Group>
+    {job.salesDelivery && <Badge color="orange" variant="light" mb={6}>Sales / Product Delivery</Badge>}
+    {job.roNumber && <Text size="xs" fw={600}>RO: {job.roNumber}</Text>}
     {job.bodyOfWater && <Group gap={5} className="customer-water"><IconDroplet size={14} /><Text size="xs" fw={600}>{job.bodyOfWater}</Text></Group>}
     <JobDates job={job} />
     <Text size="xs" c="dimmed" mt={6} className="customer-address">{job.address || job.rawAddress || 'Address unavailable'}</Text>
