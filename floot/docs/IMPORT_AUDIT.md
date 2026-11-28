@@ -38,3 +38,9 @@ Record each comparison of a refreshed source against Marine Ops data when the ch
 ### 2026-11-28 — Scheduler integration diagnosis
 
 Read the current Floot gateway and scheduler source/configuration, then compared the canonical production UI and local standalone source. The live banner belongs to the standalone Cloud Run scheduler; Floot's older pause flag is not its control. No Floot code/database/credential import was applied. Restored Google geocoding in the standalone application. Outlook code is prepared separately pending approval for narrowly scoped credential storage and a fresh delegated Microsoft authorization. No customer data or token values recorded here.
+
+### 2026-11-28 — Combined RO uploader verification
+
+- Disposable CI database: synthetic combined checks exercised new orders, repeated unchanged uploads, duplicate job identities, orphan rows, missing units, competing local/source edits and stale previews. Synthetic applies verified idempotency and rollback on a database rejection. **Outcome:** passed; disposable test data only, no operational records imported.
+- Staging browser, 2:22 p.m. EST: uploaded three synthetic Excel files with one RO, one job and one unit relationship. **Outcome: Not applied.** The combined check reported one held unmatched relationship, zero additions/updates, and no apply action. The same run appeared in RO audit history. No operational records changed.
+- Local format validation read the existing bulk exports without sending their records to an import endpoint. Exact duplicate removal reduced the combined JSON to approximately 20 MiB while retaining differing duplicate identities for conflict review. No real-data sync was checked or applied in this task.
