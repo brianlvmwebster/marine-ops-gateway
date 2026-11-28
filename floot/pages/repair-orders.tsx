@@ -168,7 +168,8 @@ function OrderForm({ company, order, reload, onSaved }: {
   const [unitId, setUnitId] = useState<string>();
   const [customerBusy, setCustomerBusy] = useState(false);
   const [unitBusy, setUnitBusy] = useState(false);
-  const [notes, setNotes] = useState(order?.notes || '');
+  const [sourceOrderNotes] = useState(() => repairLineNotes(order?.notes || '', 10000));
+  const [notes, setNotes] = useState(sourceOrderNotes.notes);
   const initialPromised = promisedInput(order?.promised_at);
   const [promised, setPromised] = useState(initialPromised);
   const [sourceNotesById] = useState(() => new Map(order?.lines.map(line => [line.id, repairLineNotes(line.notes)])));
@@ -185,7 +186,7 @@ function OrderForm({ company, order, reload, onSaved }: {
     setError('');
     try {
       const savedLines = lines.map(line => ({...line, notes: sourceNotesById.get(line.id)?.withNotes(line.notes) ?? line.notes}));
-      const fields = { notes, lines: savedLines, ...(promised !== initialPromised ? { promised: promised || null } : {}) };
+      const fields = { notes: sourceOrderNotes.withNotes(notes), lines: savedLines, ...(promised !== initialPromised ? { promised: promised || null } : {}) };
       const value = order ? { id: order.id, version: order.version, ...fields }
         : { id: submissionId, customerId, unitId, ...fields };
       const result = await request<{ id: string }>(company, new URLSearchParams(), {
@@ -215,7 +216,10 @@ function OrderForm({ company, order, reload, onSaved }: {
       </div>}
       <label>Promised date and time (Eastern)<input type="datetime-local" value={promised}
         onChange={event => setPromised(event.target.value)}/></label>
-      <label>Order notes<textarea rows={3} maxLength={10000} value={notes} onChange={event => setNotes(event.target.value)}/></label>
+      {sourceOrderNotes.fields.length > 0 && <div className={styles.sourceFields}>
+        {sourceOrderNotes.fields.map(field => <label key={field.label}>{field.label}<input readOnly value={field.value}/></label>)}
+      </div>}
+      <label>Order notes<textarea rows={3} maxLength={Math.max(0, sourceOrderNotes.notesLimit)} value={notes} onChange={event => setNotes(event.target.value)}/></label>
     </fieldset>
     <section className={styles.lines} aria-labelledby="repair-lines">
       <h2 id="repair-lines">Jobs</h2>

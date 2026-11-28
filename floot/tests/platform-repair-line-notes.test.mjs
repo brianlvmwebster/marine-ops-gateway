@@ -24,3 +24,12 @@ test('ordinary, multiline and ambiguous note text remains editable and unchanged
  const original='Lightspeed Job ID: 002\r\n\r\nDescription\r\n\r\nLightspeed job status: Cashiered';
  const result=repairLineNotes(original);assert.equal(result.notes,'Description');assert.equal(result.withNotes(result.notes),original);
 });
+
+test('order-level Lightspeed status is separate and retains the larger order notes allowance',()=>{
+ const original='Lightspeed status: Cashiered Repair Order / Cashiered';
+ const result=repairLineNotes(original,10000);
+ assert.equal(result.notes,'');
+ assert.equal(result.fields[0].label,'Lightspeed status');
+ assert.equal(result.withNotes(''),original);
+ assert.equal(result.withNotes('x'.repeat(result.notesLimit)).length,10000);
+});
