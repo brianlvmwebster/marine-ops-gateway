@@ -33,3 +33,11 @@ Production now uses Firebase-compatible __session cookies for encrypted login st
 The existing billing account is still a Google Cloud free trial, shown in Firebase as expiring January 20, 2027. No billing upgrade was performed. This must be resolved before trial expiry to avoid service interruption.
 
 Build 98146726-248e-4662-a9b4-4d8433f7bf89 passed and image sha256:d0dc9241eeefd09483ad30b11ca998e2399f3bb5c489b7b151c2d9fa33ebda2e deployed as marine-ops-production-00003-kfh. Live Firebase login now returns the approved Firebase callback and __session cookie. Health, SQL readiness and frontend return 200 with no-store. Development/main GitHub deployment workflow is prepared locally; its OIDC trust and scoped deployer grants require explicit approval after automatic review rejected them. DNS remains unchanged; GoDaddy access and existing three Lakeview A records with 600-second TTL verified.
+
+## Verified pre-cutover acceptance
+
+Owner approved first-login Microsoft consent for their account only and scoped branch deployment grants; both applied. Microsoft sign-in, sign-out and fresh-session sign-in passed. A clearly named Migration Verification quote was saved and reopened after signing out. Default save name follows Name - MM/DD/YYYY. The five prior records remain; the verification copy is additional. Dashboard data, private map image loading and scheduler history passed (137 non-deleted jobs: 136 completed, one remaining). AI detection and address geocoding remain unavailable; Outlook remains paused.
+
+Development deploy workflow passed its build/database gates and deployed commit 096dba1 to marine-ops-staging-00054-j8z using image sha256:f9b70fad18096988fbc7eb4926148e5c77d2732df31d166aa7f851a0aacc239d. GitHub OIDC is pinned to repository/owner numeric IDs and push events, with branch-specific identities and resource-scoped permissions. No stored service account keys were created.
+
+Final source backup: gs://marine-ops-migration-backups/floot-20261128/final-production-database.json.gz; SHA256 a75e99a416b8bccff24120fa45757c3b76aaf86b10e3ca7876a35e090c003483. Final comparison and metadata reconciliation are recorded in IMPORT_AUDIT.md. Old importer was explicitly approved paused and verified disabled; new production importer is also paused pending its replacement scheduling. DNS cutover and main promotion remain next.

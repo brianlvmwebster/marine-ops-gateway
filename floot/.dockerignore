@@ -10,3 +10,6 @@ env.json
 .aws
 .codex
 .agents
+
+# Temporary GitHub OIDC credentials must never enter source or build contexts.
+gha-creds-*.json

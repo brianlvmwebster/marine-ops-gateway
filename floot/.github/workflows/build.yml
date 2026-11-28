@@ -43,3 +43,45 @@ jobs:
       - run: node --import tsx --test tests/platform*.test.mjs tests/job-customer.test.mjs tests/production-library.test.mjs
         env:
           TEST_DATABASE_URL: postgres://platform_test:disposable_ci_only@localhost:5432/platform_test
+
+  deploy:
+    needs: [build, platform]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: google-cloud-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Select branch deployment
+        shell: bash
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main) environment=production; runtime=production ;;
+            refs/heads/development) environment=development; runtime=staging ;;
+            *) exit 1 ;;
+          esac
+          echo "DEPLOY_ENV=$environment" >> "$GITHUB_ENV"
+          echo "RUNTIME=$runtime" >> "$GITHUB_ENV"
+          echo "IMAGE=us-east1-docker.pkg.dev/marine-ops/marine-ops-$runtime/app:$GITHUB_SHA" >> "$GITHUB_ENV"
+      # Build before authentication so temporary credentials cannot enter the image.
+      - run: docker build -f "Dockerfile.$RUNTIME" -t "$IMAGE" .
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/914300457968/locations/global/workloadIdentityPools/marine-ops-github/providers/service-dashboard
+          service_account: marine-ops-deploy-${{ env.DEPLOY_ENV }}@marine-ops.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: gcloud auth configure-docker us-east1-docker.pkg.dev --quiet
+      - run: docker push "$IMAGE"
+      - name: Deploy verified image
+        shell: bash
+        run: |
+          # Do not roll a branch back when a newer commit superseded this queued run.
+          current=$(git ls-remote origin "$GITHUB_REF" | cut -f1)
+          if [ "$current" != "$GITHUB_SHA" ]; then echo "Superseded by a newer branch commit"; exit 0; fi
+          digest=$(gcloud artifacts docker images describe "$IMAGE" --project=marine-ops --format='value(image_summary.digest)')
+          test -n "$digest"
+          gcloud run services update "marine-ops-$RUNTIME" --project=marine-ops --region=us-east1 --image="${IMAGE%:*}@$digest" --quiet

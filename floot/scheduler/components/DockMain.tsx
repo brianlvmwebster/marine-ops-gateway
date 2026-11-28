@@ -158,7 +158,7 @@ export function DockScheduler() {
     const stop = initializeDockEngine(L);
     return () => { stop(); const root = jobsRoot; jobsRoot = undefined; queueMicrotask(() => root?.unmount()); };
   }, []);
-  return <div id="app"><div role="status" style={{padding:10,background:"#edf5fc"}}>Google staging · Appointments are saved in Marine Ops. Outlook sync and address geocoding are disconnected.</div>
+  return <div id="app"><div role="status" style={{padding:10,background:"#edf5fc"}}>Appointments are saved in Marine Ops. Outlook sync is paused; address geocoding is unavailable.</div>
     {deleteJob && <DeleteJobDialog key={deleteJob.jobId} job={deleteJob} onClose={() => setDeleteJob(null)} onDeleted={jobId => { window.schedulerEngine.removeJob(jobId); setDeleteJob(null); }} />}
     {snapshot.migrationReview && <div role="status" style={{padding:"0.65rem 1rem",background:"#edf5fc",color:"#002f5d",borderBottom:"1px solid #acd0ef"}}>Migration review · This is a read-only copy. Use the current scheduler to make changes.</div>}
     <header id="header" className={filtersOpen ? 'filters-open' : ''}>
