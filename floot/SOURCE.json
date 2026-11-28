@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/brianlvmwebster/service-dashboard",
-  "sourceCommit": "41a38f5647640f6584861132b4b873a1629e3e0c",
+  "sourceCommit": "1420e3226d733b1b92aa1813b564c2cdaa4c62fb",
   "files": {
     ".dockerignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
     ".gcloudignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
@@ -280,7 +280,7 @@
     "docs/CUSTOMER_UNITS.md": "7214642c3b16c576e2e3e6f47453c9100df8698fd6c25ddd7a14281b794fa716",
     "docs/DAY_BASED_SCHEDULING.md": "f5c436eb2a63acd9ac74ce67e8de75852b7ddebc57b2a24dd4a04dae87866663",
     "docs/DOCK_QUOTES.md": "e68548b8f09eec22a4c64f9f03ccf10955e3106afab56def50f71fe54bda53a6",
-    "docs/DOCK_SCHEDULER.md": "59893d159308ce9e408add5df3591ac08f85c96c83e0847e1f2cb7b8a26ad22b",
+    "docs/DOCK_SCHEDULER.md": "d0b7b5f5d0fee4eb7eb68f4498c8f12e1c911e8806e1968357938565b487ca93",
     "docs/FLOOT_EXIT.md": "addfd877e13914d75e26e38e5ca7dae54d3d9c8b1546b7cc2b2abbb7a1affc68",
     "docs/FLOOT_EXPORT.md": "a6e4ba857939a2ae53f77225d4dd43fe31acd9687879c7d3a7b2930953ed0217",
     "docs/FLOOT_SOURCE_SNAPSHOT.json": "c2567160a0b1009fb9f035d6499ad882a9fa352f1a54934b6b2cb905d8617201",
