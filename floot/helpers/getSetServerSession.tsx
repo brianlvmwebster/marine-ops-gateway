@@ -20,7 +20,7 @@ export interface Session {
   passwordChangeRequired?: boolean;
 }
 
-const CookieName = "floot_built_app_session";
+export const CookieName = process.env.APP_ENV === "production" ? "__session" : "floot_built_app_session";
 
 export class NotAuthenticatedError extends Error {
   constructor(message?: string) {
@@ -38,16 +38,11 @@ export async function getServerSessionOrThrow(
   // Note: if session is valid, also consider making the cookie rolling by using setSession
 
   const cookieHeader = request.headers.get("cookie") || "";
-  const cookies = cookieHeader
-    .split(";")
-    .reduce((cookies: Record<string, string>, cookie) => {
-      const [name, value] = cookie.trim().split("=");
-      if (name && value) {
-        cookies[name] = decodeURIComponent(value);
-      }
-      return cookies;
-    }, {});
-  const sessionCookie = cookies[CookieName];
+  const candidates = cookieHeader.split(";").map(value => value.trim()).filter(value => value.startsWith(CookieName + "="));
+  if (candidates.length !== 1) throw new NotAuthenticatedError();
+  let sessionCookie: string;
+  try { sessionCookie = decodeURIComponent(candidates[0].slice(CookieName.length + 1)); }
+  catch { throw new NotAuthenticatedError(); }
 
   if (!sessionCookie) {
     throw new NotAuthenticatedError();

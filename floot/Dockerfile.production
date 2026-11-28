@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps
 COPY . .
 RUN VITE_APP_ENV=production npm run build
-RUN node --import tsx --test tests/production-login.test.mjs tests/production-server.test.mjs tests/staging.test.mjs
+RUN node --import tsx --test tests/production-login.test.mjs tests/production-server.test.mjs tests/production-storage.test.mjs tests/staging.test.mjs
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production

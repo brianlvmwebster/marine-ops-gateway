@@ -1,3 +1,4 @@
+import {CookieName} from './getSetServerSession';
 import {stagingOnly} from '../staging/config';
 import {sql} from 'kysely';
 import {db} from './db';
@@ -27,7 +28,7 @@ export async function nativeGatewayAccess(request:Request):Promise<NativeGateway
   return {userId:member.serviceUserId,email:member.email,role:member.role,authUserId:user.id,displayName:user.displayName,preview:false};
  }
  // A valid native session must pass company-tenant and current whitelist checks on every request.
- if((request.headers.get('cookie')||'').includes('floot_built_app_session=')){
+ if((request.headers.get('cookie')||'').includes(CookieName+'=')){
   try{const {user}=await getServerUserSession(request);return await nativeMemberForMicrosoftUser(user);}catch(error){if(error instanceof GatewayAccessError)throw error;throw new GatewayAccessError();}
  }
  if(process.env.APP_ENV==='production')throw new GatewayAccessError();

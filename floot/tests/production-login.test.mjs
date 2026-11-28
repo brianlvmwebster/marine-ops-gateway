@@ -9,10 +9,10 @@ const config={tenantId:lakeviewTenant,origin:'https://example.invalid',clientId:
 async function flow(options={}){
  const states=new Set();let saved=0,exchanges=0,subject;
  let nonce;
- const auth=microsoftLogin(config,{
+ const auth=microsoftLogin({...config,cookieName:options.cookieName},{
   keys:createLocalJWKSet({keys:[jwk]}),
   store:{begin:async s=>states.add(s),consume:async s=>states.delete(s),session:async s=>{subject=s;return options.disabled?null:{id:'test-session',createdAt:Date.now(),lastAccessed:Date.now()};}},
-  setSession:async response=>{saved++;response.headers.set('Set-Cookie','floot_built_app_session=test; Secure; HttpOnly; Path=/');},
+  setSession:async response=>{saved++;response.headers.set('Set-Cookie',(options.cookieName==='__session'?'__session':'floot_built_app_session')+'=test; Secure; HttpOnly; Path=/');},
   fetch:async (url,init)=>{
    exchanges++;assert.equal(url,`https://login.microsoftonline.com/${lakeviewTenant}/oauth2/v2.0/token`);
    assert.equal(init.body.get('client_secret'),null);assert.ok(init.body.get('client_assertion'));assert.ok(init.body.get('code_verifier'));
@@ -51,3 +51,11 @@ test('wrong tenant and insecure origin configurations refuse startup',()=>{
  assert.throws(()=>microsoftLogin({...config,tenantId:'other'},{}));assert.throws(()=>microsoftLogin({...config,origin:'http://example.invalid'},{}));
 });
 
+
+test('Firebase forwards one session cookie through PKCE and replaces it without clearing the new session',async()=>{
+ const f=await flow({cookieName:'__session'});assert.match(f.cookie,/^__session=/);
+ const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));
+ assert.equal(r.status,303);assert.equal(r.headers.getSetCookie().length,1);
+ assert.match(r.headers.get('set-cookie'),/^__session=test;/);assert.doesNotMatch(r.headers.get('set-cookie'),/Max-Age=0/);
+ assert.equal((await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}))).status,401);
+});

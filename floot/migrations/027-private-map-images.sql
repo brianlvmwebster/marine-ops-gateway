@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE mapping_maps ADD COLUMN IF NOT EXISTS image_key text;
+COMMIT;

@@ -19,7 +19,7 @@ test('mapping HTTP rejects anonymous, foreign-origin, oversized and unconfigured
  assert.equal((await handler(new Request(root+'/image?id=invalid'))).status,400);assert.equal(writes,0);
 });
 
-test('standalone mapping preserves typed fields and enforces private images, revisions, membership and entitlement',{skip:!process.env.TEST_DATABASE_URL},async()=>{
+for(const cloud of [false,true])test('standalone mapping preserves fields, private images and access; Cloud Storage='+cloud,{skip:!process.env.TEST_DATABASE_URL},async()=>{
  const schema='test_mapping_'+Date.now(),setup=postgres(process.env.TEST_DATABASE_URL,{onnotice:()=>{}});await setup.unsafe(`create schema ${schema}`);await setup.end();
  const db=postgres(process.env.TEST_DATABASE_URL,{connection:{search_path:schema},onnotice:()=>{}});
  try{
@@ -27,14 +27,15 @@ test('standalone mapping preserves typed fields and enforces private images, rev
   await db`create table native_gateway_members(auth_user_id integer,role text,enabled boolean)`;
   await db`insert into users values(1,'owner@example.invalid','Owner'),(2,'member@example.invalid','Member'),(3,'outside@example.invalid','Outside')`;
   await db`insert into native_gateway_members values(1,'admin',true),(2,'user',true)`;
-  const c=await db.reserve();try{for(const name of ['007-platform-foundation','015-mapping','015-mapping'])await c.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));}finally{c.release();}
-  const store=mappingStore(db);await assert.rejects(store.list(3),{status:403});assert.equal((await store.list(1)).maps.length,0);
+  const c=await db.reserve();try{for(const name of ['007-platform-foundation','015-mapping','015-mapping','027-private-map-images'])await c.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));}finally{c.release();}
+  const saved=new Map();const objects={put:async(key,bytes)=>{saved.set(key,bytes);},get:async key=>{assert.ok(saved.has(key));return saved.get(key);}};
+  const store=mappingStore(db,cloud?objects:undefined);await assert.rejects(store.list(3),{status:403});assert.equal((await store.list(1)).maps.length,0);
   const image=await sharp({create:{width:3,height:3,channels:3,background:'white'}}).png().toBuffer();
   const prepared=await store.save(1,{action:'prepare',name:'Synthetic map',contentType:'image/png',sizeBytes:image.length,imageWidth:3,imageHeight:3,sourceKind:'plan'});
   await assert.rejects(store.upload(2,prepared.id,image,'image/png'),{status:404});
   await assert.rejects(store.save(1,{action:'complete',id:prepared.id}),{status:400});
   await store.upload(1,prepared.id,image,'image/png');await store.save(1,{action:'complete',id:prepared.id});
-  assert.deepEqual((await store.image(1,prepared.id)).image_data,image);await assert.rejects(store.image(2,prepared.id),{status:404});
+  assert.deepEqual((await store.image(1,prepared.id)).image_data,image);if(cloud){const [row]=await db`select image_data,image_key from mapping_maps where id=${prepared.id}`;assert.equal(row.image_data,null);assert.equal(row.image_key,'private/mapping/'+prepared.id);}await assert.rejects(store.image(2,prepared.id),{status:404});
   await assert.rejects(store.upload(1,prepared.id,image,'image/png'),{status:409});
   const field=randomUUID(),space={id:randomUUID(),label:'001',points:[],marker:{x:.5,y:.5},firstName:'',lastName:'',boatDescription:'',trailerDetails:'',notes:'Keep',status:'reserved',reviewed:true,customFields:{[field]:'Paid'}};
   const input={action:'save',id:prepared.id,revision:0,name:'Synthetic map',columns:[{id:field,label:'Payment',type:'boolean',trueLabel:'Paid',falseLabel:'Unpaid'}],spaces:[space]};

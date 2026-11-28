@@ -2,16 +2,17 @@ import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {EncryptJWT,jwtDecrypt,jwtVerify,createRemoteJWKSet,SignJWT,importPKCS8} from 'jose';
 
 export const lakeviewTenant='5b007bab-2109-468d-ac89-c12281d41515';
-const cookieName='__Host-marine_ops_login';
 const hash=value=>createHash('sha256').update(value).digest('base64url');
 const random=()=>randomBytes(32).toString('base64url');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-const cookie=(value,age)=>`${cookieName}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
 const safeNext=value=>typeof value==='string'&&/^\/(?:$|dock-builder\/?$|dashboard(?:\/[^?#\\]*)?(?:\?[^#\\]*)?$|mapping\/?$|customers\/?$|parts\/?$|repair-orders\/?$|dockscheduler\/?$|admin(?:\/users)?$)/.test(value)?value:'/';
 
 // Dependencies are explicit so negative token/cookie/replay cases are testable
 // without contacting Microsoft or creating real sessions.
 export function microsoftLogin(config,deps){
+ const cookieName=config.cookieName||'__Host-marine_ops_login';
+ if(!['__session','__Host-marine_ops_login'].includes(cookieName))throw Error('Invalid login cookie');
+ const cookie=(value,age)=>`${cookieName}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
  if(config.tenantId!==lakeviewTenant||!/^https:\/\//.test(config.origin)||new URL(config.origin).origin!==config.origin)throw Error('Invalid company login configuration');
  if(!/^[a-f0-9-]{36}$/i.test(config.clientId)||config.sessionSecret.length<32)throw Error('Missing login configuration');
  const issuer=`https://login.microsoftonline.com/${config.tenantId}/v2.0`;
@@ -53,7 +54,7 @@ export function microsoftLogin(config,deps){
     const session=await deps.store.session(lakeviewTenant+':'+claims.oid.toLowerCase());
     if(!session)return failure();
     const result=new Response(null,{status:303,headers:{Location:safeNext(payload.next),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
-    await deps.setSession(result,session);result.headers.append('Set-Cookie',cookie('',0));return result;
+    await deps.setSession(result,session);if(cookieName!=='__session')result.headers.append('Set-Cookie',cookie('',0));return result;
    }catch{return failure();}
   }
  };
