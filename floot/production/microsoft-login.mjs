@@ -29,10 +29,13 @@ export function microsoftLogin(config,deps){
  return {
   async authorize(request){
    const incoming=new URL(request.url);if(incoming.origin!==config.origin)return new Response('Invalid login origin',{status:400});
+   const calendar=incoming.searchParams.get('calendar')==='1';
+   if(calendar&&!deps.saveDockOutlookToken)return new Response('Calendar connection unavailable',{status:503});
+   const scope=calendar?'openid profile email offline_access User.Read Calendars.ReadWrite.Shared':'openid profile email';
    const state=random(),nonce=random(),verifier=random(),next=safeNext(incoming.searchParams.get('next'));
    await deps.store.begin(hash(state));
-   const encrypted=await new EncryptJWT({state,nonce,verifier,next}).setProtectedHeader({alg:'dir',enc:'A256GCM'}).setIssuer(config.origin).setAudience('marine-ops-login').setIssuedAt().setExpirationTime('10m').encrypt(key);
-   const url=new URL(authority+'/authorize');url.search=new URLSearchParams({client_id:config.clientId,response_type:'code',response_mode:'query',redirect_uri:callback,scope:'openid profile email',state,nonce,code_challenge:hash(verifier),code_challenge_method:'S256'}).toString();
+   const encrypted=await new EncryptJWT({state,nonce,verifier,next,calendar}).setProtectedHeader({alg:'dir',enc:'A256GCM'}).setIssuer(config.origin).setAudience('marine-ops-login').setIssuedAt().setExpirationTime('10m').encrypt(key);
+   const url=new URL(authority+'/authorize');url.search=new URLSearchParams({client_id:config.clientId,response_type:'code',response_mode:'query',redirect_uri:callback,scope,state,nonce,code_challenge:hash(verifier),code_challenge_method:'S256'}).toString();
    return new Response(null,{status:302,headers:{Location:url.href,'Set-Cookie':cookie(encrypted,600),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
   },
   async callback(request){
@@ -45,7 +48,7 @@ export function microsoftLogin(config,deps){
     if(url.searchParams.getAll('state').length!==1||!equal(url.searchParams.get('state'),payload.state))return failure();
     if(!await deps.store.consume(hash(payload.state)))return failure();
     const code=url.searchParams.get('code');if(url.searchParams.has('error')||!code||code.length>8192||url.searchParams.getAll('code').length!==1)return failure();
-    const body=new URLSearchParams({client_id:config.clientId,grant_type:'authorization_code',code,redirect_uri:callback,code_verifier:payload.verifier,scope:'openid profile email',client_assertion_type:'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',client_assertion:await assertion()});
+    const body=new URLSearchParams({client_id:config.clientId,grant_type:'authorization_code',code,redirect_uri:callback,code_verifier:payload.verifier,scope:payload.calendar?'openid profile email offline_access User.Read Calendars.ReadWrite.Shared':'openid profile email',client_assertion_type:'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',client_assertion:await assertion()});
     const response=await fetcher(authority+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:AbortSignal.timeout(15000),redirect:'error'});
     if(!response.ok)return failure();const token=await response.json();if(typeof token.id_token!=='string'||token.id_token.length>32768)return failure();
     const {payload:claims}=await jwtVerify(token.id_token,keys,{issuer,audience:config.clientId,algorithms:['RS256'],requiredClaims:['exp','iat','sub','oid','tid','nonce'],maxTokenAge:'10m'});
@@ -53,6 +56,7 @@ export function microsoftLogin(config,deps){
     // Bind to the restored tenant+object identity, never an email claim.
     const session=await deps.store.session(lakeviewTenant+':'+claims.oid.toLowerCase());
     if(!session)return failure();
+    if(payload.calendar){if(!deps.saveDockOutlookToken)return failure();await deps.saveDockOutlookToken(token);}
     const result=new Response(null,{status:303,headers:{Location:safeNext(payload.next),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
     await deps.setSession(result,session);if(cookieName!=='__session')result.headers.append('Set-Cookie',cookie('',0));return result;
    }catch{return failure();}

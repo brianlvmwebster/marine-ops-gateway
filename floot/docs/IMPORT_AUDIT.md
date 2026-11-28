@@ -31,3 +31,8 @@ Record each comparison of a refreshed source against Marine Ops data when the ch
 | Nov 28, 2026 (individual check times unavailable) | Existing scheduler | Read-only snapshot | 139 jobs and three schedules. | **Applied** · Owner explicitly approved operational-data migration after review rejection. Private backup uploaded; all 139 jobs and three schedules restored and verified. |
 
 | Nov 28, 2026, 11:45 a.m. EST (approx.) | Final Floot and Vercel reconciliation | Production cutover preparation | Jobs, maps, layouts, access and users unchanged. Only nine importer audit rows, 643 source timestamps and session/account timestamps changed. Original standalone quote still revision 1. | **Applied** · Owner explicitly approved pausing the old importer after review rejection. Final private backup hash verified; nine audit rows and 643 timestamps reconciled transactionally, import state paused. Earlier attempts rolled back on SQL typing/UUID sequence errors. Session/credential changes were not copied. |
+
+
+### 2026-11-28 — Scheduler integration diagnosis
+
+Read the current Floot gateway and scheduler source/configuration, then compared the canonical production UI and local standalone source. The live banner belongs to the standalone Cloud Run scheduler; Floot's older pause flag is not its control. No Floot code/database/credential import was applied. Restored Google geocoding in the standalone application. Outlook code is prepared separately pending approval for narrowly scoped credential storage and a fresh delegated Microsoft authorization. No customer data or token values recorded here.

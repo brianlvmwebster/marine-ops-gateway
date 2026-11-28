@@ -7,10 +7,11 @@ const clientKey=await generateKeyPair('PS256',{extractable:true});
 const jwk={...await exportJWK(signing.publicKey),kid:'test-key',alg:'RS256'};
 const config={tenantId:lakeviewTenant,origin:'https://example.invalid',clientId:'00000000-0000-4000-8000-000000000001',sessionSecret:'test-only-session-secret-that-is-long-enough',privateKey:await exportPKCS8(clientKey.privateKey),certificateThumbprint:'test-only-thumbprint'};
 async function flow(options={}){
- const states=new Set();let saved=0,exchanges=0,subject;
+ const states=new Set();let saved=0,exchanges=0,subject,calendarSaved=0;
  let nonce;
  const auth=microsoftLogin({...config,cookieName:options.cookieName},{
   keys:createLocalJWKSet({keys:[jwk]}),
+  saveDockOutlookToken:options.calendar?async()=>{if(options.calendarDenied)throw Error('Denied');calendarSaved++;}:undefined,
   store:{begin:async s=>states.add(s),consume:async s=>states.delete(s),session:async s=>{subject=s;return options.disabled?null:{id:'test-session',createdAt:Date.now(),lastAccessed:Date.now()};}},
   setSession:async response=>{saved++;response.headers.set('Set-Cookie',(options.cookieName==='__session'?'__session':'floot_built_app_session')+'=test; Secure; HttpOnly; Path=/');},
   fetch:async (url,init)=>{
@@ -20,12 +21,12 @@ async function flow(options={}){
    return Response.json({id_token:options.tamper?token.slice(0,-8)+'AAAAAAAA':token});
   }
  });
- const start=await auth.authorize(new Request(config.origin+'/_api/auth/microsoft_login_authorize?next='+encodeURIComponent(options.next||'/dock-builder')));
+ const start=await auth.authorize(new Request(config.origin+'/_api/auth/microsoft_login_authorize?next='+encodeURIComponent(options.next||'/dock-builder')+(options.calendar?'&calendar=1':'')));
  const authorize=new URL(start.headers.get('location'));nonce=authorize.searchParams.get('nonce');
- assert.equal(authorize.searchParams.get('scope'),'openid profile email');assert.equal(authorize.searchParams.get('code_challenge_method'),'S256');
+ assert.equal(authorize.searchParams.get('scope'),options.calendar?'openid profile email offline_access User.Read Calendars.ReadWrite.Shared':'openid profile email');assert.equal(authorize.searchParams.get('code_challenge_method'),'S256');
  const cookie=start.headers.get('set-cookie').split(';')[0];
  const callback=new URL(config.origin+'/_api/auth/microsoft_login_callback');callback.searchParams.set('code','test-code');callback.searchParams.set('state',authorize.searchParams.get('state'));
- return {auth,callback,cookie,states,result:()=>({saved,exchanges,subject})};
+ return {auth,callback,cookie,states,result:()=>({saved,exchanges,subject,calendarSaved})};
 }
 test('valid signed company identity creates a session; state is single use',async()=>{
  const f=await flow();const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));
@@ -58,4 +59,8 @@ test('Firebase forwards one session cookie through PKCE and replaces it without 
  assert.equal(r.status,303);assert.equal(r.headers.getSetCookie().length,1);
  assert.match(r.headers.get('set-cookie'),/^__session=test;/);assert.doesNotMatch(r.headers.get('set-cookie'),/Max-Age=0/);
  assert.equal((await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}))).status,401);
+});
+
+test('calendar authorization uses verified login and refuses a failed credential save',async()=>{
+ for(const denied of [false,true]){const f=await flow({calendar:true,calendarDenied:denied,next:'/dockscheduler'});const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));assert.equal(r.status,denied?401:303);assert.equal(f.result().calendarSaved,denied?0:1);assert.equal(f.result().saved,denied?0:1);assert.equal((await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}))).status,401);}
 });

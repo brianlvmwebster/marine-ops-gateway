@@ -67,4 +67,9 @@ export function AdminArea({ schedules, rows, onSaved, onDeleted }) {
   </>;
 }
 
-function ScheduleCalendar({schedule,disabled,onSave}) {return <Stack gap="xs"><Text size="sm">Local appointment hours. Outlook is disconnected.</Text><DockOutlookHours value={schedule.booking_window} disabled={disabled||schedule.archived} onSave={onSave}/></Stack>;}
+function ScheduleCalendar({schedule,disabled,onSave}) {
+ const [name,setName]=useState(schedule.outlook_calendar_name||schedule.name);
+ const [status,setStatus]=useState('');const [checking,setChecking]=useState(false);
+ async function check(){setChecking(true);try{const r=await dockFetch('/api/calendar?scheduleId='+encodeURIComponent(schedule.id));const result=await r.json();setStatus(result.connected&&result.mode==='outlook'?`Connected: ${result.mailbox} / ${result.name}`:result.message||'Outlook is not connected. Open Add job to connect.');}catch{setStatus('Unable to check Outlook. Try again.');}finally{setChecking(false);}}
+ return <Stack gap="xs"><Text size="sm">Dock crew calendar destination</Text><TextInput label="Exact Outlook calendar name" value={name} disabled={disabled} onChange={e=>setName(e.currentTarget.value)}/><Group><Button size="xs" disabled={disabled||!name.trim()} onClick={()=>onSave({override:true,calendarName:name.trim()})}>Save calendar name</Button><Button variant="subtle" size="xs" loading={checking} disabled={schedule.archived} onClick={check}>Check calendar connection</Button></Group>{status&&<Text size="sm" role="status">{status}</Text>}<DockOutlookHours value={schedule.booking_window} disabled={disabled||schedule.archived} onSave={onSave}/></Stack>;
+}

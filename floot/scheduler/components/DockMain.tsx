@@ -46,13 +46,14 @@ function resetDeletedSelection() {
   selectedSchedule = ''; updateSelection('');
   try { localStorage.setItem('dockCrewSchedule', ''); } catch {}
 }
+let geocodingAvailable = false;
 window.schedulerUI = {
   setTheme: setAppTheme,
   jobEditUrl,
   compareSubmissionDates,
   setStorage(value) { updateStorage(value); },
   matchesSchedule(job) { return !deletedSchedules.has(job.scheduleId) && (!selectedSchedule || !job.scheduleId || job.scheduleId === selectedSchedule); },
-  setSnapshot(result) { const snapshot = normalizeSnapshot(result); resetDeletedSelection(); updateSnapshot(snapshot); },
+  setSnapshot(result) { geocodingAvailable = result.geocodingEnabled === true; const snapshot = normalizeSnapshot(result); resetDeletedSelection(); updateSnapshot(snapshot); },
   scheduleDeleted(schedule) {
     deletedSchedules.set(schedule.id, schedule); resetDeletedSelection();
     updateSnapshot(previous => normalizeSnapshot(previous));
@@ -115,7 +116,7 @@ function JobCard({ job }) {
         <Button className="water-button" variant="subtle" size="compact-xs" onClick={() => { showMap(); engine().openLocationPopup(job); }}>Water</Button>
       </Group>
     </Group>
-    <Button disabled title="Geocoding is not connected in staging" className="geocode-one" mt="xs" variant="subtle" color="gray" size="compact-xs" leftSection={<IconMapPin size={13} />} onClick={event => engine().geocodeOne(job, event.currentTarget)}>{job.hasCoordinates ? 'Refresh location' : 'Geocode address'}</Button>
+    <Button disabled={!geocodingAvailable} title="Locate this address on the map" className="geocode-one" mt="xs" variant="subtle" color="gray" size="compact-xs" leftSection={<IconMapPin size={13} />} onClick={event => engine().geocodeOne(job, event.currentTarget)}>{job.hasCoordinates ? 'Refresh location' : 'Geocode address'}</Button>
   </Paper>;
 }
 
@@ -158,7 +159,7 @@ export function DockScheduler() {
     const stop = initializeDockEngine(L);
     return () => { stop(); const root = jobsRoot; jobsRoot = undefined; queueMicrotask(() => root?.unmount()); };
   }, []);
-  return <div id="app"><div role="status" style={{padding:10,background:"#edf5fc"}}>Appointments are saved in Marine Ops. Outlook sync is paused; address geocoding is unavailable.</div>
+  return <div id="app"><div role="status" style={{padding:10,background:"#edf5fc"}}>{snapshot.calendarMode==='outlook'?'Appointments use the dock crew Outlook calendar. Open Add job to check or connect Outlook.':'Appointments are saved in Marine Ops. Outlook is disconnected.'} {snapshot.geocodingEnabled ? 'Address geocoding is enabled.' : 'Address geocoding is unavailable.'}</div>
     {deleteJob && <DeleteJobDialog key={deleteJob.jobId} job={deleteJob} onClose={() => setDeleteJob(null)} onDeleted={jobId => { window.schedulerEngine.removeJob(jobId); setDeleteJob(null); }} />}
     {snapshot.migrationReview && <div role="status" style={{padding:"0.65rem 1rem",background:"#edf5fc",color:"#002f5d",borderBottom:"1px solid #acd0ef"}}>Migration review · This is a read-only copy. Use the current scheduler to make changes.</div>}
     <header id="header" className={filtersOpen ? 'filters-open' : ''}>
@@ -175,7 +176,7 @@ export function DockScheduler() {
       </div>
       <Group justify="space-between" mt="sm" gap="xs" className="toolbar-actions">
         <Group gap="xs"><Button className="mobile-filter-toggle" variant="default" size="compact-sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{filtersOpen ? 'Hide filters' : 'Filters'}</Button><Button id="filter-today" variant="light" size="compact-sm">Today</Button><Button id="filter-tomorrow" variant="light" size="compact-sm">Tomorrow</Button><Button id="clear-date" variant="subtle" color="gray" size="compact-sm">Clear filters</Button><Checkbox id="include-completed" label="Include completed" size="xs" ml="sm" /></Group>
-        <Group gap="xs">{storage === 'records' && <AdminArea schedules={snapshot.schedules} rows={snapshot.locations} onSaved={scheduleSaved} onDeleted={saved => window.schedulerUI.scheduleDeleted(saved)} />}<Text id="refresh-status" size="xs" c="dimmed" role="status" />{storage === 'records' && <Button key="export" component="a" href="/_api/dock/records" variant="default" size="compact-sm">Export JSON</Button>}<Button key="theme" id="theme-toggle" variant="default" size="compact-sm">Dark theme</Button><Button key="geocode" id="geocode-all" disabled variant="default" size="compact-sm">Geocode all addresses</Button><Button key="refresh" id="refresh-data" variant="light" size="compact-sm">Refresh jobs</Button></Group>
+        <Group gap="xs">{storage === 'records' && <AdminArea schedules={snapshot.schedules} rows={snapshot.locations} onSaved={scheduleSaved} onDeleted={saved => window.schedulerUI.scheduleDeleted(saved)} />}<Text id="refresh-status" size="xs" c="dimmed" role="status" />{storage === 'records' && <Button key="export" component="a" href="/_api/dock/records" variant="default" size="compact-sm">Export JSON</Button>}<Button key="theme" id="theme-toggle" variant="default" size="compact-sm">Dark theme</Button><Button key="geocode" id="geocode-all" disabled={!snapshot.geocodingEnabled} variant="default" size="compact-sm">Geocode all addresses</Button><Button key="refresh" id="refresh-data" variant="light" size="compact-sm">Refresh jobs</Button></Group>
       </Group>
     </header>
     <div className="mobile-view"><SegmentedControl fullWidth value={view} aria-label="Workspace view" data={[{ label: 'Map + list', value: 'split' }, { label: 'Map', value: 'map' }, { label: 'List', value: 'list' }]} onChange={setView} /></div>

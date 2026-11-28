@@ -1,3 +1,4 @@
+import {saveDockOutlookToken} from './dock-outlook-token';
 import {productionObjects} from './storage';
 import {gatewayImages} from './gateway-images';
 import {dockLibrary} from './dock-library';
@@ -33,8 +34,8 @@ app.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');c.
 app.get('/health',c=>c.json({status:'ok',environment:'production',calendarSync:false}));
 app.get('/ready',async c=>{await platformDatabase()`select 1 from platform_companies limit 1`;return c.json({ready:true});});
 app.get('/maps',c=>c.redirect('/mapping'+new URL(c.req.url).search,308));
-const logins=new Map([process.env.PUBLIC_ORIGIN!,process.env.VERIFICATION_ORIGIN].filter((x):x is string=>!!x).map(origin=>[origin,microsoftLogin({tenantId:lakeviewTenant,origin,cookieName:'__session',clientId:process.env.MICROSOFT_CLIENT_ID!,sessionSecret:process.env.JWT_SECRET!,privateKey:process.env.MICROSOFT_PRIVATE_KEY!,certificateThumbprint:process.env.MICROSOFT_CERTIFICATE_THUMBPRINT!},{store:loginStore(platformDatabase()),setSession:setServerSession})]));
-app.get('/_api/auth/microsoft_login_authorize',c=>logins.get(new URL(c.req.url).origin)!.authorize(c.req.raw));
+const logins=new Map([process.env.PUBLIC_ORIGIN!,process.env.VERIFICATION_ORIGIN].filter((x):x is string=>!!x).map(origin=>[origin,microsoftLogin({tenantId:lakeviewTenant,origin,cookieName:'__session',clientId:process.env.MICROSOFT_CLIENT_ID!,sessionSecret:process.env.JWT_SECRET!,privateKey:process.env.MICROSOFT_PRIVATE_KEY!,certificateThumbprint:process.env.MICROSOFT_CERTIFICATE_THUMBPRINT!},{store:loginStore(platformDatabase()),setSession:setServerSession,saveDockOutlookToken})]));
+app.get('/_api/auth/microsoft_login_authorize',async c=>{if(new URL(c.req.url).searchParams.get('calendar')==='1'){const actor=(await nativeGatewayAccess(c.req.raw)).authUserId;await platformStore(platformDatabase()).toolAccess(actor,'00000000-0000-4000-8000-000000000001','dock-scheduler');}return logins.get(new URL(c.req.url).origin)!.authorize(c.req.raw);});
 app.get('/_api/auth/microsoft_login_callback',c=>logins.get(new URL(c.req.url).origin)!.callback(c.req.raw));
 const scheduler=schedulerHandler(platformDatabase(),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/dock/*',c=>scheduler(c.req.raw));

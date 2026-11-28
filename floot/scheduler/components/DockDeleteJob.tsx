@@ -35,7 +35,7 @@ export function DeleteJobDialog({ job, onClose, onDeleted }) {
       <Text>Remove this job from the active map and job list? Its stored record remains in exports.</Text>
       <div><Text fw={700}>{job.fullName || 'Customer'}</Text><Text size="sm">{job.appointment || 'Unscheduled'}</Text><Text size="sm" c="dimmed">{job.address || job.rawAddress}</Text></div>
       <Alert role="note" color={linked ? 'orange' : 'blue'}>
-        Staging only: this removes the local job. Historical Outlook events are unchanged; no notifications are sent.
+        {linked ? 'When Outlook is enabled, deleting this job also removes its linked dock crew appointment. Outlook may send cancellations if attendees were added.' : 'This job has no linked Outlook appointment. Any separately created calendar entry must be managed in Outlook.'}
       </Alert>
       {job.deletionPending && <Text size="sm">A previous deletion needs to be finished. Retry to complete it.</Text>}
       {error && <Alert color="red" role="alert">{error}</Alert>}
