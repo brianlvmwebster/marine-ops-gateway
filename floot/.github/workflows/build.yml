@@ -18,7 +18,7 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: npm run build
-      - run: node --test tests/staging.test.mjs tests/appearance.test.mjs
+      - run: node --import tsx --test tests/staging.test.mjs tests/appearance.test.mjs tests/production*.test.mjs
   platform:
     runs-on: ubuntu-latest
     services:
@@ -40,6 +40,6 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --legacy-peer-deps
-      - run: node --import tsx --test tests/platform*.test.mjs tests/job-customer.test.mjs
+      - run: node --import tsx --test tests/platform*.test.mjs tests/job-customer.test.mjs tests/production-library.test.mjs
         env:
           TEST_DATABASE_URL: postgres://platform_test:disposable_ci_only@localhost:5432/platform_test

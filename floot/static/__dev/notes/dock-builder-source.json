@@ -1,10 +1,10 @@
 {
   "source": "brianlvmwebster/LVMDockBuilder",
   "files": {
-    "index.html": "2e1621fe1de5c1bbf4e69822a083e603b619f72e6a8501608ec0085263c1cd8b",
-    "quote-document.js": "f914eac2a6371c936c72fb601901377d6090d51e07ef6311e59fb2d79f4915b6",
-    "quote-library.js": "e1b6b2ebcc08408b3ba794b9af7df7f9e3ebcb977236f0bbdcd9d2a159eacfc0",
-    "quote-library.css": "d83ec444ac2fbacf7e2b7e88a65b627b6c4928a061d49ef3786b3788ddce9280",
+    "index.html": "c6a0b3aac988efb6dbdd815ca1b7b39ddffc1a7db43d07d50f0c089debe777ad",
+    "quote-document.js": "f7897cf53db1c72643582a9393dc0bead460d6002367f799cd6f669529da15e2",
+    "quote-library.js": "cf3f20c4a86f2dd4f2d9702949fba1eddf99ad99fa63a3901b603ce25b240231",
+    "quote-library.css": "3cbfacba36b65c6257888a2ee6b6a6fc243526740a4f0aa193ccaa03057c0f64",
     "component-core.js": "4196ff2fa93fcc32053716f358dd4c6e185b2a6b156493f53c9a59e20e62597f",
     "component-editor.html": "4b143f2f7f01d05965af8dca102c32ed3d44aa28e1ec487001028c4211fb3be1",
     "component-editor.css": "3b1b768b983e31912e928db873b002dabb1ca8feb32c80d54c4d4d2baaaa8b94",
@@ -28,7 +28,7 @@
     "layout.css": "07c514f6e6f1468dd34c267f0b37286770cf236198e64e55048e2537b4197e20",
     "layout-core.js": "7fc2824c59c70753279732e55c5437de2b9fdb070a459821f69314ca895efede",
     "layout-view.js": "232af2cde6111f41111dbbb2dabe537532a928f30ed90e5b9cb2532dc55c1114",
-    "layout-app.js": "8cd69c98cd4ebf6e2f50c9b869aa1c3c2025b8c3adec93e48f76460556119eb5",
+    "layout-app.js": "7388d0ddb9fe1ede5ca00639d4d4b057e9b4ed65c07b3fe7a7525cf9fcc887ca",
     "layout-geometry.json": "de58e417d2494b285d820459b4d698c87af9558cf993c26d5845ab8684c1abe2",
     "app-tabs.js": "cb7da6255fc3b85e7d4dafa81e3013b7409084f50cddb7be5d5d621403acd751",
     "dock-quotes/index.html": "0fd12471c1ec0640d6e36efbbd020f839f3c216acd55593837412255b92054e1",

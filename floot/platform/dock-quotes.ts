@@ -13,6 +13,7 @@ export function validateQuote(value:unknown){
   return JSON.parse(runInContext('JSON.stringify(LVMQuoteDocument.pack(JSON.parse(input)))',validator,{timeout:1000}));
  }catch{throw new PlatformError(400,'Invalid or oversized Dock Builder document.');}finally{delete validator.input;}
 }
+export function summarizeQuote(record:unknown){try{validator.record=JSON.stringify(record);return JSON.parse(runInContext('JSON.stringify(LVMQuoteDocument.summary(JSON.parse(record)))',validator,{timeout:1000}));}finally{delete validator.record;}}
 const contact=z.object({name:z.string().trim().min(1).max(200),email:z.string().max(500),phone:z.string().max(500),address:z.string().max(1500)}).strict();
 export const quoteInput=z.object({id:z.uuid(),version:z.number().int().min(0),customerId:z.uuid().nullable(),name:z.string().trim().min(1).max(200),contact,document:z.unknown()}).strict();
 export function dockQuoteStore(sql:any){const platform=platformStore(sql);return{
@@ -25,8 +26,8 @@ export function dockQuoteStore(sql:any){const platform=platformStore(sql);return
   if((before?.version||0)!==p.version)throw new PlatformError(409,'This quote changed. Open the saved version before editing.');
   if(before?.customer_id&&before.customer_id!==p.customerId)throw new PlatformError(409,'A saved quote cannot be reassigned. Save a new quote instead.');
   if(p.customerId&&before?.customer_id!==p.customerId){await platform.toolAccess(actor,LAKEVIEW_ID,'customers');const [c]=await tx`select id,status from customers where company_id=${LAKEVIEW_ID} and id=${p.customerId} for share`;if(!c)throw new PlatformError(404,'Lakeview customer not found.');if(c.status!=='active')throw new PlatformError(409,'Select an available customer.');}
-  let rows;if(before)rows=await tx`update dock_quotes set name=${p.name},contact=${tx.json(p.contact)},document=${tx.json(document)},customer_id=${p.customerId},version=version+1,updated_at=now() where id=${p.id} and company_id=${LAKEVIEW_ID} returning id,version,name`;
-  else rows=await tx`insert into dock_quotes(id,company_id,customer_id,name,contact,document,created_by) values(${p.id},${LAKEVIEW_ID},${p.customerId},${p.name},${tx.json(p.contact)},${tx.json(document)},${actor}) on conflict(id) do nothing returning id,version,name`;
+  let rows;if(before)rows=await tx`update dock_quotes set name=${p.name},contact=${tx.json(p.contact)},document=${tx.json(document)},customer_id=${p.customerId},version=version+1,updated_at=now() where id=${p.id} and company_id=${LAKEVIEW_ID} returning *`;
+  else rows=await tx`insert into dock_quotes(id,company_id,customer_id,name,contact,document,created_by) values(${p.id},${LAKEVIEW_ID},${p.customerId},${p.name},${tx.json(p.contact)},${tx.json(document)},${actor}) on conflict(id) do nothing returning *`;
   if(!rows.length)throw new PlatformError(409,'Quote already exists. Open its saved version.');
   await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${LAKEVIEW_ID},'dock_quote.saved',${tx.json({id:p.id,customerId:p.customerId,version:rows[0].version})})`;return rows[0];
  });}

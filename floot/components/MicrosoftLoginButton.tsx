@@ -27,6 +27,7 @@ export const MicrosoftLoginButton: React.FC<MicrosoftLoginButtonProps> = ({
   const navigate = useNavigate();
 
   const handleMicrosoftLogin = async () => {
+    if(import.meta.env.VITE_APP_ENV==='production'){window.location.assign('/_api/auth/microsoft_login_authorize?next='+encodeURIComponent(returnTo));return;}
     setIsLoading(true);
     setError(null);
 

@@ -5,7 +5,7 @@ import {checklistPrintScale} from '../helpers/checklistPrintFit';
 import React,{useEffect,useState,useRef,useCallback} from 'react';import {useParams,useSearchParams,Link} from 'react-router-dom';import {Button} from '../components/Button';import {api} from '../helpers/api';import type {Job} from '../helpers/jobModel';import {Anchor,Printer,ArrowLeft} from 'lucide-react';import {Helmet} from 'react-helmet';import s from './jobs.$jobId.print.module.css';
 type PrintedPart={part_id:string;quantity:string;snapshot:{part_number:string;description:string;supplier_code:string}};
 export default function PrintJob(){const {jobId}=useParams();const [params]=useSearchParams();const checklist=params.get('mode')==='checklist';const [job,setJob]=useState<Job|null>(null),[parts,setParts]=useState<PrintedPart[]>([]),[error,setError]=useState('');
-const showParts=import.meta.env.VITE_APP_ENV==='staging'&&!checklist;
+const showParts=['staging','production'].includes(import.meta.env.VITE_APP_ENV)&&!checklist;
 useEffect(()=>{let cancelled=false;setJob(null);setParts([]);setError('');
  async function load(){
   const r=await api<{jobs:Job[]}>('jobs');const j=r.jobs.find(j=>j.id===jobId);if(!j)throw new Error('Job not found');

@@ -111,7 +111,7 @@ function SharedLookup({ company, kind }: { company: string; kind: LookupKind }) 
 
 export function GatewayToolWorkspace({ children, showSharedLookups = true }: { children: React.ReactNode; showSharedLookups?: boolean }) {
   const workspace = useCompanyWorkspace();
-  if (import.meta.env.VITE_APP_ENV !== 'staging' || !workspace) return <>{children}</>;
+  if (!['staging','production'].includes(import.meta.env.VITE_APP_ENV) || !workspace) return <>{children}</>;
 
   return <div className="gateway-tool-workspace">
     <header className="gateway-tool-bar" aria-label="Gateway tool controls">

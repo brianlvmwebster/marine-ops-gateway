@@ -30,6 +30,7 @@ export async function nativeGatewayAccess(request:Request):Promise<NativeGateway
  if((request.headers.get('cookie')||'').includes('floot_built_app_session=')){
   try{const {user}=await getServerUserSession(request);return await nativeMemberForMicrosoftUser(user);}catch(error){if(error instanceof GatewayAccessError)throw error;throw new GatewayAccessError();}
  }
+ if(process.env.APP_ENV==='production')throw new GatewayAccessError();
  // Floot preview uses the already-authorized project viewer; public deployments have no viewer.
  const {getViewer}=await import('@floot/viewer');const viewer=getViewer();
  if(viewer){const result=await sql<Member>`select email,role,service_user_id,auth_user_id from native_gateway_members where service_user_id=${viewer.userId} and enabled`.execute(db);const member=result.rows[0];if(member)return {userId:viewer.userId,email:viewer.email,role:member.role,authUserId:0,displayName:'Floot preview',preview:true};}

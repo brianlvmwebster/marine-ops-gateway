@@ -1,3 +1,4 @@
+import {dockLibrary} from '../production/dock-library';
 import {schedulerHandler} from '../platform/dock-scheduler';
 import {mappingHandler,mappingStore} from '../platform/mapping';
 import {jobPartsHandler,jobPartsStore} from '../platform/job-parts';
@@ -54,6 +55,8 @@ app.all('/_api/repair-orders/*',c=>repairOrders(c.req.raw));
 app.get('/_api/dock_builder/asset',c=>stagingDockAsset(c.req.raw));
 const quotes=dockQuotesHandler(dockQuoteStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/dock-quotes',c=>quotes(c.req.raw));
+const library=dockLibrary(platformDatabase(),async r=>(await nativeGatewayAccess(r)).authUserId);
+app.all('/_api/dock-library',c=>library(c.req.raw));app.all('/_api/dock-library/*',c=>library(c.req.raw));
 const platform=platformHandler(platformStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
 app.all('/_api/platform',c=>platform(c.req.raw));app.all('/_api/platform/*',c=>platform(c.req.raw));
 app.get('/_api/auth/session',async c=>{try{await nativeGatewayAccess(c.req.raw);const {user}=await getServerUserSession(c.req.raw);return new Response(superjson.stringify({user}));}catch{return c.json({error:'Sign in to staging.'},401);}});

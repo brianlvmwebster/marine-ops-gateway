@@ -17,6 +17,7 @@ COPY --from=build --chown=node:node /app/pages/parts-source-columns.json ./pages
 COPY --from=build --chown=node:node /app/endpoints ./endpoints
 COPY --from=build --chown=node:node /app/migrations ./migrations
 COPY --from=build --chown=node:node /app/scheduler ./scheduler
+COPY --from=build --chown=node:node /app/production ./production
 USER node
 EXPOSE 8080
 CMD ["node","--import","tsx","staging/server.ts"]
