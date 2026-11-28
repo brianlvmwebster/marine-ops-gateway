@@ -54,3 +54,11 @@ test('timed-out edit commits only after the same event confirms all requested va
   assert.equal(desired.end.dateTime,'2035-06-15T15:00:00.000Z');
  }
 });
+
+import {isDockWorkOrder} from '../scheduler/helpers/dockRepairOrder.ts';
+test('crew RO lookup requires the explicit Dock Work category',()=>{
+ assert.equal(isDockWorkOrder({data:{roCategory:'Dock Work'}}),true);
+ assert.equal(isDockWorkOrder({data:{'RO Category':' Dock Work '}}),true);
+ for(const roCategory of ['', 'Service', 'Dock Work Other', 'dock work'])assert.equal(isDockWorkOrder({data:{roCategory}}),false);
+ assert.equal(isDockWorkOrder({}),false);
+});

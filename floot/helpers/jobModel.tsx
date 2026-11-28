@@ -3,7 +3,7 @@ import {jobStatuses} from './workflowModel';
 import type { RepairChecklistItem } from './repairOrders';
 const text=z.string().max(10000).default('');
 const base=z.object({
- ro:text,repairOrderIntake:z.literal(true).optional(),firstName:z.string().max(200),lastName:z.string().max(200),phone:z.string().max(200),email:z.string().max(300),year:z.string().max(100),make:z.string().max(300),model:z.string().max(300),engine:z.string().max(1000),hullId:text,
+ ro:text,roCategory:z.string().max(200).optional(),repairOrderIntake:z.literal(true).optional(),firstName:z.string().max(200),lastName:z.string().max(200),phone:z.string().max(200),email:z.string().max(300),year:z.string().max(100),make:z.string().max(300),model:z.string().max(300),engine:z.string().max(1000),hullId:text,
  scheduleMode:z.enum(['day','timed']).default('timed'),serviceDate:z.string(),time:z.string(),duration:z.number().int().min(0).max(1440),
  appointment:z.enum(['Unconfirmed','Confirmed','Cancelled']),cancelledBy:z.string().max(100).default(''),
  pickup:text,trailer:text,trailerLocation:text,lake:text,pickupAddress:text,returnType:text,returnAddress:text,pickupPlaceId:z.string().max(300).optional(),returnPlaceId:z.string().max(300).optional(),
