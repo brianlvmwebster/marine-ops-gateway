@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { companyUrl } from './CompanyWorkspace';
 import { maxROExportBytes, maxROUploadBytes, type ROExportBundle, type ROExportKind, type ROExportRow } from '../helpers/roExport';
 
-const labels = { ros: 'ROs', jobs: 'RO Jobs', units: 'RO Units' } as const;
+const labels = { ros: 'ROs', jobs: 'RO Jobs' } as const;
 const kinds = Object.keys(labels) as ROExportKind[];
 type Review = {run:{id:string;status:string;summary:Record<string,number|string>};preview:{number:string;name:string;outcome:string;differences?:{field:string;before:string;after:string}[]}[]};
 function parse(file:File,kind:ROExportKind){
@@ -24,7 +24,7 @@ export function ROSyncUpload({company,onRun}:{company:string;onRun:()=>void}){
   const [page,setPage]=useState(0),[filter,setFilter]=useState('all');
   async function request<T>(action:string,body:object):Promise<T>{
     const encoded=JSON.stringify(body);
-    if(new Blob([encoded]).size>maxROUploadBytes)throw Error('The combined exports exceed the 28 MB upload limit. Export a smaller matching date range for all three files.');
+    if(new Blob([encoded]).size>maxROUploadBytes)throw Error('The combined exports exceed the 28 MB upload limit. Export a smaller matching date range for both files.');
     const response=await fetch(companyUrl('/_api/import-updates/ros/'+action,company),{method:'POST',headers:{'Content-Type':'application/json'},body:encoded});
     const result=await response.json();if(!response.ok)throw Error(result.error||'RO sync could not complete.');return result;
   }
@@ -35,7 +35,7 @@ export function ROSyncUpload({company,onRun}:{company:string;onRun:()=>void}){
       const bundle={} as ROExportBundle;
       // Read sequentially to bound browser memory for large Lightspeed exports.
       for(const kind of kinds){setBusy(`Reading ${labels[kind]}…`);bundle[kind]=await parse(files[kind]!,kind);}
-      setBusy('Checking all three exports…');
+      setBusy('Checking both exports…');
       const result=await request<Review>('check',{rows:[bundle]});setReview({result,bundle});
     }catch(failure){setError((failure as Error).message);}finally{setBusy('');onRun();}
   }
@@ -47,19 +47,19 @@ export function ROSyncUpload({company,onRun}:{company:string;onRun:()=>void}){
   const rows=review?.result.preview.filter(row=>filter==='all'||row.outcome===filter)||[];
   const summary=review?.result.run.summary;
   return <div className="import-customer">
-    <p>Select all three Lightspeed exports for the same scope. Check them together, review the findings, then apply one RO sync.</p>
+    <p>Select the ROs and RO Jobs exports for the same scope. Check them together, review the findings, then apply one RO sync.</p>
     <form key={selection} className="import-upload ro-sync-upload" onSubmit={check}>
       {kinds.map(kind=><label key={kind} htmlFor={'ro-sync-'+kind}>{labels[kind]} (.xls or .xlsx)
         <input id={'ro-sync-'+kind} type="file" accept=".xls,.xlsx" disabled={!!busy} onChange={event=>{setFiles({...files,[kind]:event.target.files?.[0]});setReview(null);setError('');setMessage('');}}/>
       </label>)}
-      <button disabled={!!busy||!kinds.every(kind=>files[kind])} type="submit">Check all three files</button>
+      <button disabled={!!busy||!kinds.every(kind=>files[kind])} type="submit">Check both files</button>
     </form>
     {busy&&<p role="status">{busy}</p>}{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
     {review&&summary&&<section className="import-review" aria-label="RO sync check results">
       <h3>Combined RO sync results</h3>
       <p role="status">{summary.compared} orders checked · {summary.added} new · {summary.updated} updates · {summary.baselines} baselines · {summary.conflicts} held conflicts · {summary.alreadyCurrent} already current</p>
       <p>{summary.roRows} RO rows · {summary.jobRows} job rows · {summary.unitRows} unit rows</p>
-      <p>RO Units matches existing customers and units by customer number and VIN. It does not create or change customer/unit master records. Ambiguous matches hold the affected RO and its jobs.</p>
+      <p>Unit records and existing customer/unit links stay unchanged. New ROs retain the source contact details without guessing customer or unit links.</p>
       <p>On the first sync, reviewed source values establish the baseline and may replace existing RO fields. Later syncs preserve local-only edits and hold conflicting changes. Missing orders and job lines are never deleted.</p>
       <label className="import-preview-filter">Show <select value={filter} onChange={event=>{setFilter(event.target.value);setPage(0);}}><option value="all">All findings</option><option value="add">New orders</option><option value="update">Updates and baselines</option><option value="conflict">Held conflicts</option></select></label>
       <ul className="import-preview">{rows.slice(page*25,(page+1)*25).map((row,index)=><li key={row.number+index}>

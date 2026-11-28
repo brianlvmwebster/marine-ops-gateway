@@ -1,4 +1,12 @@
-# Floot production gateway
+# Production gateway
+
+Current as of November 28, 2026: production is https://lakeviewwebster.marineopstech.net, served through Firebase Hosting by Google Cloud Run (`marine-ops-production`). The standalone Node API uses Cloud SQL and company Microsoft sign-in. GitHub is the editing source; development deploys staging and owner-authorized main promotion deploys production. The gateway repository retains its synchronized `floot/` backup name for history; neither Floot nor Vercel is the current deployment target.
+
+The root company launcher exposes the theme and navigation selectors. `/gateway` preserves the original saved destination cards. `/dashboard/` remains Marine Service Desk. Service calendar synchronization remains paused.
+
+## Historical Floot gateway implementation
+
+The following describes the superseded runtime and migration history, not current deployment instructions.
 
 Production gateway target: https://lakeviewwebster.marineopstech.net. Its root is the destination launcher; /dashboard/ is Marine Service Desk; /dashboard/jobs/:id/print provides job sheets and checklists. Gateway and dashboard share a company Microsoft session and the existing Floot PostgreSQL database. No iframe, Vercel function, external database credential or Vercel Blob is needed in the new production path.
 

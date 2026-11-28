@@ -1,6 +1,12 @@
-# Production migration status — November 28, 2026
+# Production migration status - November 28, 2026
 
-The production runtime is deployed through Firebase Hosting and is not yet ready for canonical-domain cutover. Floot and Vercel remain live; main has not been promoted. Development is the working branch. Outlook must remain paused.
+Canonical cutover is complete: https://lakeviewwebster.marineopstech.net is served through Firebase Hosting by `marine-ops-production` on Google Cloud Run. Microsoft sign-in and the restored company workspace were verified in the production browser. Main is promoted only on owner request; development remains the working branch. Production uses the separate `marine_ops_production` database on the shared Cloud SQL instance `marine-ops-staging-db`. Service dashboard Outlook synchronization remains paused.
+
+The November 28 workspace release restores the theme picker, navigation layouts, Administration uploader, Repair Orders, Inventory and access to saved gateway destinations. The production RO baseline migration and scoped application access were verified without changing operational records.
+
+## Historical pre-cutover preparation
+
+The notes below describe the earlier preparation stage; later cutover outcomes are recorded in `IMPORT_AUDIT.md`.
 
 ## Verified preparation
 

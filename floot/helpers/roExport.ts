@@ -1,19 +1,20 @@
 export const maxROExportBytes = 64 * 1024 * 1024;
 export const maxROUploadBytes = 28 * 1024 * 1024;
 export const maxROExportRows = 120_000;
-export type ROExportKind = 'ros' | 'jobs' | 'units';
+export type ROExportKind = 'ros' | 'jobs';
 export type ROExportRow = Record<string, string>;
 export type ROExportBundle = Record<ROExportKind, ROExportRow[]>;
 export const roColumns = {
-  ros: ['Repair Order', 'Status', 'RO Status', 'Date Created', 'Date & Time Promised', 'Repair Order Notes', 'RO Category'],
+  ros: ['Repair Order', 'Status', 'RO Status', 'Date Created', 'Date & Time Promised', 'Repair Order Notes', 'RO Category', 'Customer First Name', 'Customer Last Name', 'Customer Phone 1', 'Customer Search Name'],
   jobs: ['Repair Order', 'Job ID', 'Job Description', 'Customer Approval', 'Job Notes', 'Job Status', 'Job Title'],
-  units: ['Repair Order', 'Customer Number', 'Customer Unit-Make', 'Customer Unit-VIN 1'],
 } as const;
 
+export const optionalROColumns = ['RO Category', 'Customer First Name', 'Customer Last Name', 'Customer Phone 1', 'Customer Search Name'];
+
 export function roExportRows(rows: unknown[][], kind: ROExportKind): ROExportRow[] {
-  const required = roColumns[kind].filter(column => column !== 'RO Category');
+  const required = roColumns[kind].filter(column => !optionalROColumns.includes(column));
   const headerIndex = rows.slice(0, 10).findIndex(row => required.every(column => row.some(cell => String(cell).trim() === column)));
-  if (headerIndex < 0) throw new Error(`The ${kind === 'ros' ? 'ROs' : kind === 'jobs' ? 'RO Jobs' : 'RO Units'} export headings were not found. Choose the matching Lightspeed export.`);
+  if (headerIndex < 0) throw new Error(`The ${kind === 'ros' ? 'ROs' : 'RO Jobs'} export headings were not found. Choose the matching Lightspeed export.`);
   const headings = rows[headerIndex].map(cell => String(cell).trim());
   const columns = roColumns[kind].filter(column => headings.includes(column));
   if (columns.some(column => headings.indexOf(column) !== headings.lastIndexOf(column))) throw new Error('The export has duplicate required headings.');

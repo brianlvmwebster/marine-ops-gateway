@@ -15,7 +15,7 @@ const runId = z.string().regex(/^[1-9]\d{0,17}$/);
 const imports = {
   customers: { source: 'Lightspeed Customer Bulk', tool: 'customers', maxBytes: maxCustomerExportBytes },
   parts: { source: 'Lightspeed Parts Inventory Bulk', tool: 'parts-inventory', maxBytes: maxPartsUploadBytes },
-  ros: { source: 'Lightspeed ROs + RO Jobs + RO Units', tool: 'service-desk', maxBytes: maxROUploadBytes },
+  ros: { source: 'Lightspeed ROs + RO Jobs', tool: 'service-desk', maxBytes: maxROUploadBytes },
 } as const;
 type ImportArea = keyof typeof imports;
 const field = z.string().trim().max(500);

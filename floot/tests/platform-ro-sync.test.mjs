@@ -11,10 +11,9 @@ import {LAKEVIEW_ID} from '../platform/policy.ts';
 const origin='https://example.invalid';
 const request=(action,rows,id)=>new Request(`${origin}/_api/import-updates/ros/${action}?companyId=${LAKEVIEW_ID}`,{
   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({rows,...(id?{id}:{})})});
-const ro=(number='00012',fields={})=>Object.fromEntries(roColumns.ros.map(column=>[column,({'Repair Order':number,'RO Status':'No Activity','Status':'New Repair Order - No Activity','Date Created':'11/20/2026 1:30 PM','Date & Time Promised':'11/30/2026 10:00 AM','Repair Order Notes':'Source notes','RO Category':'Dock Work',...fields})[column]||'']));
+const ro=(number='00012',fields={})=>Object.fromEntries(roColumns.ros.map(column=>[column,({'Repair Order':number,'RO Status':'No Activity','Status':'New Repair Order - No Activity','Date Created':'11/20/2026 1:30 PM','Date & Time Promised':'11/30/2026 10:00 AM','Customer First Name':'Synthetic','Customer Last Name':'Contact','Customer Phone 1':'5550100','Repair Order Notes':'Source notes','RO Category':'Dock Work',...fields})[column]||'']));
 const job=(number='00012',id='001',fields={})=>Object.fromEntries(roColumns.jobs.map(column=>[column,({'Repair Order':number,'Job ID':id,'Job Title':'Inspect','Job Status':'No Activity',...fields})[column]||'']));
-const unit=(number='00012',fields={})=>({'Repair Order':number,'Customer Number':'0007','Customer Unit-Make':'Test','Customer Unit-VIN 1':'TESTVIN',...fields});
-const bundle=()=>[{ros:[ro()],jobs:[job()],units:[unit()]}];
+const bundle=()=>[{ros:[ro()],jobs:[job()]}];
 test('RO export parsing preserves identifiers, handles spacer/title rows and rejects the wrong file',()=>{
  const headings=roColumns.jobs.flatMap(column=>['',column+' ']);
  const row=headings.map(heading=>heading?job()[heading.trim()]:'');
@@ -22,7 +21,7 @@ test('RO export parsing preserves identifiers, handles spacer/title rows and rej
  assert.deepEqual(roExportRows([headings,row,row],'jobs'),[job()]);
  const different=[...row];different[headings.indexOf('Job Title ')]='Different';
  assert.equal(roExportRows([headings,row,different],'jobs').length,2);
- assert.throws(()=>roExportRows([headings,row],'units'),/headings/);
+ assert.throws(()=>roExportRows([headings,row],'ros'),/headings/);
  assert.throws(()=>roExportRows([roColumns.ros,roColumns.ros.map(column=>column==='Repair Order'?'bad':ro()[column])],'ros'),/invalid/);
 });
 test('RO source dates, statuses and three-way edits do not silently corrupt values',()=>{
@@ -34,7 +33,7 @@ test('RO source dates, statuses and three-way edits do not silently corrupt valu
  assert.equal(mergeROValues({notes:'Local'},{notes:'Original'},{notes:'Original'}).values.notes,'Local');
  assert.equal(mergeROValues({notes:'Local'},{notes:'Source change'},{notes:'Original'}).conflict,true);
 });
-test('combined RO sync requires all files and same-origin authenticated writes',async()=>{
+test('combined RO sync requires both files and same-origin authenticated writes',async()=>{
  assert.equal((await importUpdatesHandler({},async()=>0)(request('check',bundle()))).status,401);
  const store={check:async(a,c,area,load)=>{const {roInputRows}=await import('../platform/ro-update.ts');roInputRows.parse(await load());}};
  const handler=importUpdatesHandler(store,async()=>1);
@@ -63,7 +62,11 @@ test('combined sync is atomic, idempotent, preserves local edits and rejects sta
   assert.equal((await db`select count(*)::int as n from service_jobs`)[0].n,0);
   assert.equal((await apply(bundle(),first.run.id)).status,200);
   assert.equal((await apply(bundle(),first.run.id)).status,200);
-  const [saved]=await db`select * from service_jobs`;assert.equal(saved.data.ro,'00012');assert.equal(saved.calendar_eligible,false);
+  const [saved]=await db`select * from service_jobs`;assert.equal(saved.data.ro,'00012');assert.equal(saved.data.firstName,'Synthetic');assert.equal(saved.calendar_eligible,false);
+  assert.equal((await db`select count(*)::int as n from customer_unit_service_jobs`)[0].n,0);
+  await db`insert into customer_service_jobs(job_id,company_id,customer_id) values(${saved.id},${LAKEVIEW_ID},${customer})`;
+  await db`insert into customer_unit_service_jobs(job_id,company_id,unit_id) values(${saved.id},${LAKEVIEW_ID},${unitId})`;
+  await db`update customer_units set status='archived' where id=${unitId}`;
   assert.equal((await db`select count(*)::int as n from repair_order_lines`)[0].n,1);
   assert.equal((await check(bundle())).run.status,'unchanged');
   await db`update service_jobs set data=jsonb_set(data,'{notes}','"Local edit"'::jsonb),version=version+1`;
@@ -80,8 +83,9 @@ test('combined sync is atomic, idempotent, preserves local edits and rejects sta
   const dup=bundle();dup[0].jobs.push(job('00012','001',{'Job Title':'Conflicting duplicate'}));
   assert.equal((await check(dup)).run.summary.conflicts,1);
   const orphan=bundle();orphan[0].jobs.push(job('00999'));assert.equal((await check(orphan)).run.summary.conflicts,1);
-  const missing=bundle();missing[0].units[0]['Customer Unit-VIN 1']='UNKNOWN';assert.equal((await check(missing)).run.summary.conflicts,1);
-  const partial=bundle();partial[0].ros.push(ro('00013'));partial[0].units.push(unit('00013'));partial[0].jobs.push(job('00013'));
+  assert.equal((await db`select unit_id from customer_unit_service_jobs where job_id=${saved.id}`)[0].unit_id,unitId);
+  assert.equal((await db`select customer_id from customer_service_jobs where job_id=${saved.id}`)[0].customer_id,customer);
+  const partial=bundle();partial[0].ros.push(ro('00013'));partial[0].jobs.push(job('00013'));
   const valid=await check(partial);assert.equal(valid.run.summary.added,1);
   // A database rejection during apply rolls back every RO and line, leaving the audit pending.
   await db.unsafe("alter table repair_order_lines add constraint synthetic_rejection check (title <> 'Inspect') not valid");
