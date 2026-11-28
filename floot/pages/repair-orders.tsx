@@ -11,6 +11,7 @@ import {
 import { jobStatuses } from '../helpers/workflowModel';
 import { serviceTime } from '../helpers/serviceTime';
 import styles from './repair-orders.module.css';
+import { repairLineNotes } from '../helpers/repairLineNotes';
 
 async function request<T>(company: string, params: URLSearchParams, options?: RequestInit, action = ''): Promise<T> {
   const response = await fetch(companyUrl('/_api/repair-orders' + action + '?' + params, company), options);
@@ -170,7 +171,8 @@ function OrderForm({ company, order, reload, onSaved }: {
   const [notes, setNotes] = useState(order?.notes || '');
   const initialPromised = promisedInput(order?.promised_at);
   const [promised, setPromised] = useState(initialPromised);
-  const [lines, setLines] = useState(() => order?.lines || [newLine()]);
+  const [sourceNotesById] = useState(() => new Map(order?.lines.map(line => [line.id, repairLineNotes(line.notes)])));
+  const [lines, setLines] = useState(() => order?.lines.map(line => ({...line, notes: repairLineNotes(line.notes).notes})) || [newLine()]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const locked = order?.locked ?? false;
@@ -182,7 +184,8 @@ function OrderForm({ company, order, reload, onSaved }: {
     setSaving(true);
     setError('');
     try {
-      const fields = { notes, lines, ...(promised !== initialPromised ? { promised: promised || null } : {}) };
+      const savedLines = lines.map(line => ({...line, notes: sourceNotesById.get(line.id)?.withNotes(line.notes) ?? line.notes}));
+      const fields = { notes, lines: savedLines, ...(promised !== initialPromised ? { promised: promised || null } : {}) };
       const value = order ? { id: order.id, version: order.version, ...fields }
         : { id: submissionId, customerId, unitId, ...fields };
       const result = await request<{ id: string }>(company, new URLSearchParams(), {
@@ -218,18 +221,25 @@ function OrderForm({ company, order, reload, onSaved }: {
       <h2 id="repair-lines">Jobs</h2>
       {locked && <p>This completed order is locked after Service Admin review.</p>}
       {lines.length === 0 && <p>No job lines on this repair order.</p>}
-      {lines.map((line, index) => <fieldset className={styles.line} key={line.id} disabled={saving || locked}>
+      {lines.map((line, index) => {
+        const sourceNotes = sourceNotesById.get(line.id) ?? repairLineNotes('');
+        return <fieldset className={styles.line} key={line.id} disabled={saving || locked}>
         <legend>Job {index + 1}</legend>
         <label>Work requested<input required maxLength={250} value={line.title}
           onChange={event => updateLine(line.id, { title: event.target.value })}/></label>
         <label>Status<select value={line.status} onChange={event => updateLine(line.id, { status: event.target.value as RepairLine['status'] })}>
           {repairLineStatuses.map(status => <option key={status}>{status}</option>)}
         </select></label>
-        <label className={styles.lineNotes}>Job notes<textarea rows={2} maxLength={4000} value={line.notes}
+        {sourceNotes.fields.length > 0 && <div className={styles.sourceFields}>
+          {sourceNotes.fields.map(field => <label key={field.label}>{field.label}
+            <input readOnly value={field.value}/>
+          </label>)}
+        </div>}
+        <label className={styles.lineNotes}>Job notes<textarea rows={2} maxLength={Math.max(0, sourceNotes.notesLimit)} value={line.notes}
           onChange={event => updateLine(line.id, { notes: event.target.value })}/></label>
         {!order?.lines.some(saved => saved.id === line.id) && (order || lines.length > 1) && <Button type="button" size="sm" variant="outline"
           onClick={() => setLines(current => current.filter(item => item.id !== line.id))}>Remove job {index + 1}</Button>}
-      </fieldset>)}
+      </fieldset>;})}
       {!locked && <Button type="button" variant="outline" disabled={saving || lines.length >= 50}
         onClick={() => setLines(current => [...current, newLine()])}>Add job line</Button>}
     </section>

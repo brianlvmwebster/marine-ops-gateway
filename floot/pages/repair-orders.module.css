@@ -29,3 +29,6 @@
 .lineNotes{grid-column:1/-1}
 .lines > button,.line > button{justify-self:start}
 @media(max-width:36rem){.line{grid-template-columns:minmax(0,1fr)}.filters label:not(.search){flex:1 1 8rem}.table th,.table td{padding:.5rem}}
+
+.sourceFields{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}
+.sourceFields input{background:var(--muted);color:var(--muted-foreground)}
