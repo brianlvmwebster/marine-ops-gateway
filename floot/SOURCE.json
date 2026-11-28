@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/brianlvmwebster/service-dashboard",
-  "sourceCommit": "c023b110ff4e405a4a0b4d1d4149711934480750",
+  "sourceCommit": "454b5e9a25b3e07432ebf7b3a0311ac793b41c91",
   "files": {
     ".dockerignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
     ".gcloudignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
@@ -612,7 +612,7 @@
     "platform/customers.ts": "4839b64b39141dc8162cdf2de984d6d4ccb05b91c96cca4cb9ec595ea5edacea",
     "platform/database.ts": "3da9444d591561929c3b21e74786accd6fc0086e7a24e8ad8f06a65bb515ac88",
     "platform/dock-quotes.ts": "43ccac10bdb51cfc59e26cdd56430effb483d4bc9308f295e56dd241cd0c4b92",
-    "platform/dock-scheduler.ts": "70819ed47759525ebf733729a6eb8d15a34cfd4480eaed19952323c8972e5daf",
+    "platform/dock-scheduler.ts": "ff523e50fbc49808176445f1ff21fb99c65c63d896dcc4886d86c7917fdf49b8",
     "platform/http.ts": "fd7699badeb0b6bf5c226703e5a260176453fc9056a11dadf7ca9e90d3e7c544",
     "platform/import-updates.ts": "97042562a7d9d28245dd06c4569a5b36806d88ae08f9971e6ad8e14c9373ae86",
     "platform/integration-api.ts": "dc21cb7c0783fb87c6fdbceb4400b07d6c06afa44772bf6ed2719120dcbd990c",

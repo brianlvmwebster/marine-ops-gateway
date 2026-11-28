@@ -42,7 +42,7 @@ export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schem
   if(['session','sync','gateway_launch','address'].includes(path??''))throw new PlatformError(403,'This external integration is disabled in staging.');
   if(!['GET','POST'].includes(r.method))throw new PlatformError(405,'Method not allowed.');
   const input=r.method==='POST'?await schedulerBody(r):{},action=url.searchParams.get('_action');
-  if(path==='calendar'&&r.method==='POST'){if(!outlook)throw new PlatformError(503,'Outlook is not configured.');return json({url:'/_api/auth/microsoft_login_authorize?calendar=1&next=/dockscheduler'});}
+  if(path==='calendar'&&r.method==='POST'){if(!outlook)throw new PlatformError(403,'Outlook is not configured.');return json({url:'/_api/auth/microsoft_login_authorize?calendar=1&next=/dockscheduler'});}
   let mutated=false;
   const result=await sql.begin(async(tx:any)=>{
    await tx.unsafe(`SET LOCAL search_path=${schema},public`);
