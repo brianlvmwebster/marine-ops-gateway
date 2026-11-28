@@ -1,1 +1,1 @@
-import React from 'react';import {Text} from '@mantine/core';export function DockAppointmentTitle(){return <Text size="sm" c="dimmed">Existing Outlook references are retained for history. Outlook changes are disabled in staging.</Text>;}
+import React from 'react';import {Text} from '@mantine/core';export function DockAppointmentTitle(){return <Text size="sm" c="dimmed">This job retains its linked Outlook event. Production updates it when Outlook is enabled; staging changes remain local.</Text>;}

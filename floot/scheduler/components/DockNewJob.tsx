@@ -274,7 +274,7 @@ function EditAppointment({ draft, setDraft, job, disabled }) {
     <TextInput label="Appointment" description="Keep the original wording, or choose a date and time below." value={draft.appointmentLabel || ''} disabled={disabled} maxLength={500} onChange={event => { const appointmentLabel = event.currentTarget.value; setDraft(previous => ({ ...previous, appointmentLabel, date: null, time: '' })); }} />
     <DatePickerInput label="Appointment date" placeholder="Choose a date" value={draft.date} disabled={disabled} clearable valueFormat="ddd, MMM D, YYYY" leftSection={<IconCalendar size={15} />} onChange={date => setSchedule(date, draft.time || '')} />
     <TextInput label="Appointment time" type="time" value={draft.time || ''} disabled={disabled || !draft.date} onChange={event => setSchedule(draft.date, event.currentTarget.value)} />
-    {job?.outlook?.webLink && <Alert color="blue" title="Linked Outlook event"><Text size="sm">Outlook synchronization is disabled in staging. Date and time fields update the scheduler record only; manage event timing in Outlook.</Text><Button component="a" href={job.outlook.webLink} target="_blank" rel="noopener noreferrer" variant="light" size="xs" mt="sm">Open Outlook event</Button></Alert>}
+    {job?.outlook?.webLink && <Alert color="blue" title="Linked Outlook event"><Text size="sm">When Outlook is enabled, saving a date or time change updates this linked dock crew event. Staging changes remain local.</Text><Button component="a" href={job.outlook.webLink} target="_blank" rel="noopener noreferrer" variant="light" size="xs" mt="sm">Open Outlook event</Button></Alert>}
   </Stack></Paper>;
 }
 

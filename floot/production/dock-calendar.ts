@@ -123,11 +123,24 @@ export function createCalendar({ token = dockOutlookToken, request = fetch, now 
       const path=`${calendarRoot}/calendars/${encodeURIComponent(reference.calendarId)}/events/${encodeURIComponent(reference.id)}`;
       const existing=await graph(path+'?$select=id,subject');
       const start=dayjs.tz(job.appointmentDate+' 00:00',settings.timeZone).add(job.appointmentTimeMinutes,'minute');
-      await graph(path,{method:'PATCH',headers:{...(existing['@odata.etag']?{'If-Match':existing['@odata.etag']}:{})},body:JSON.stringify({
+      const desired={
         start:{dateTime:start.toISOString(),timeZone:'UTC'},end:{dateTime:start.add(duration,'minute').toISOString(),timeZone:'UTC'},
         location:{displayName:job.address||job.rawAddress||''},
         body:{contentType:'text',content:`${job.workDescription||''}\n\nBody of water: ${job.bodyOfWater||''}\nRO#: ${job.roNumber||''}\nPhone: ${job.phone||''}\n\n${job.notes||''}`}
-      })});
+      };
+      try {
+        await graph(path,{method:'PATCH',headers:{...(existing['@odata.etag']?{'If-Match':existing['@odata.etag']}:{})},body:JSON.stringify(desired)});
+      } catch(error) {
+        // Graph can apply PATCH before its response times out. Verify the same
+        // event before allowing the enclosing SQL transaction to commit.
+        if(!['TimeoutError','AbortError','TypeError'].includes(error?.name))throw error;
+        let saved;
+        try { saved=await graph(path+'?$select=id,start,end,location,body,isCancelled',{headers:{Prefer:'outlook.timezone="UTC", outlook.body-content-type="text"'}}); }
+        catch { throw new AppError('Outlook update could not be confirmed. Retry this same edit.',503); }
+        const instant=value=>Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(value||'')?value:value+'Z');
+        const text=value=>String(value||'').replace(/\r\n/g,'\n').trim();
+        if(saved.id!==reference.id||saved.isCancelled||instant(saved.start?.dateTime)!==Date.parse(desired.start.dateTime)||instant(saved.end?.dateTime)!==Date.parse(desired.end.dateTime)||saved.location?.displayName!==desired.location.displayName||saved.body?.contentType?.toLowerCase()!=='text'||text(saved.body.content)!==text(desired.body.content))throw new AppError('Outlook update could not be confirmed. Retry this same edit.',503);
+      }
     },
     async removeEvent(reference) {
       if (typeof reference?.id !== 'string' || !reference.id || typeof reference.calendarId !== 'string' || !reference.calendarId) throw new AppError('The saved Outlook event reference is incomplete. Review the event in Outlook.', 409);

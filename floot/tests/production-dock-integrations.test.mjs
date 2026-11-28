@@ -37,3 +37,20 @@ test('geocoding validates provider response and stays disabled in staging',async
  process.env.APP_ENV='staging';await assert.rejects(()=>geocodeAddress('Webster'),/not configured/);
  }finally{process.env=saved;}
 });
+
+test('timed-out edit commits only after the same event confirms all requested values',async()=>{
+ for(const mismatch of [false,true]){
+  let desired;const methods=[];
+  const cal=createCalendar({token:async()=>'fixture',request:async(url,options)=>{
+   methods.push(options.method||'GET');
+   if(url.includes('/me?'))return Response.json({mail:'brian@lakeviewwebster.com'});
+   if(options.method==='PATCH'){desired=JSON.parse(options.body);throw new DOMException('Response lost','TimeoutError');}
+   if(url.includes('isCancelled'))return Response.json({id:'event',...desired,...(mismatch?{start:{dateTime:'2035-06-16T15:00:00Z'}}:{}),isCancelled:false});
+   return Response.json({id:'event','@odata.etag':'original'});
+  }});
+  const job={outlook:{id:'event',calendarId:'spring',mailbox:calendarSettings.mailbox},appointmentDate:'2035-06-15',appointmentTimeMinutes:630,workDescription:'test',address:'test'};
+  if(mismatch)await assert.rejects(()=>cal.updateJob(job,30),/could not be confirmed/);else await cal.updateJob(job,30);
+  assert.deepEqual(methods,['GET','GET','PATCH','GET']);
+  assert.equal(desired.end.dateTime,'2035-06-15T15:00:00.000Z');
+ }
+});
