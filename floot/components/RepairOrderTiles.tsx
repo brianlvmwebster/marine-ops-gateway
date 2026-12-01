@@ -80,7 +80,8 @@ export function RepairOrderTiles({ company }: { company: string }) {
             onSaved={() => setRetry(value => value + 1)}/>
           <strong>{order.customer_name || 'Customer unspecified'}</strong>
           {order.unit_description && <p>{order.unit_description}</p>}
-          <RepairOrderChecklist items={order.checklist}/>
+          <RepairOrderChecklist items={order.checklist} editing={{company,orderId:order.id,
+            version:order.version,locked:order.locked,onSaved:() => setRetry(value => value + 1)}}/>
           <footer>
             <span>{promisedDateLabel(order.promised_at)}</span>
             {[order.pickup, order.trailer].filter(Boolean).length > 0 &&

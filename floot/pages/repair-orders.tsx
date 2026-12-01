@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { RepairStatusControl } from '../components/RepairOrderStatusControl';
+import { saveRepairLineStatus } from '../helpers/saveRepairLineStatus';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { companyUrl, useCompanyWorkspace } from '../components/CompanyWorkspace';
@@ -176,19 +178,22 @@ function OrderForm({ company, order, reload, onSaved }: {
   const [sourceNotesById] = useState(() => new Map(order?.lines.map(line => [line.id, repairLineNotes(line.notes)])));
   const [lines, setLines] = useState(() => order?.lines.map(line => ({...line, notes: repairLineNotes(line.notes).notes})) || [newLine()]);
   const [saving, setSaving] = useState(false);
+  const mutation = useRef(false);
+  const [version, setVersion] = useState(order?.version ?? 0);
   const [error, setError] = useState('');
   const locked = order?.locked ?? false;
   const ready = order || (customerId && unitId && lines.length > 0);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready || saving || locked || customerBusy || unitBusy) return;
+    if (!ready || mutation.current || saving || locked || customerBusy || unitBusy) return;
+    mutation.current = true;
     setSaving(true);
     setError('');
     try {
       const savedLines = lines.map(line => ({...line, notes: sourceNotesById.get(line.id)?.withNotes(line.notes) ?? line.notes}));
       const fields = { notes: sourceOrderNotes.withNotes(notes), lines: savedLines, ...(promised !== initialPromised ? { promised: promised || null } : {}) };
-      const value = order ? { id: order.id, version: order.version, ...fields }
+      const value = order ? { id: order.id, version, ...fields }
         : { id: submissionId, customerId, unitId, ...fields };
       const result = await request<{ id: string }>(company, new URLSearchParams(), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
@@ -198,12 +203,27 @@ function OrderForm({ company, order, reload, onSaved }: {
     } catch (failure) {
       setError((failure as Error).message);
     } finally {
+      mutation.current = false;
       setSaving(false);
     }
   }
 
   function updateLine(id: string, changes: Partial<RepairLine>) {
     setLines(current => current.map(line => line.id === id ? { ...line, ...changes } : line));
+  }
+
+  async function saveLineStatus(lineId: string, status: RepairLine['status']) {
+    if (!order || mutation.current || locked) throw Error('Wait for the current save to finish.');
+    mutation.current = true;
+    setSaving(true);
+    try {
+      const saved = await saveRepairLineStatus(company, order.id, version, lineId, status);
+      setVersion(saved.version);
+      updateLine(lineId, {status:saved.status});
+    } finally {
+      mutation.current = false;
+      setSaving(false);
+    }
   }
 
   return <form className={styles.form} onSubmit={save}>
@@ -232,9 +252,12 @@ function OrderForm({ company, order, reload, onSaved }: {
         <legend>Job {index + 1}</legend>
         <label>Work requested<input required maxLength={250} value={line.title}
           onChange={event => updateLine(line.id, { title: event.target.value })}/></label>
-        <label>Status<select value={line.status} onChange={event => updateLine(line.id, { status: event.target.value as RepairLine['status'] })}>
+        {order?.lines.some(saved => saved.id === line.id)
+          ? <RepairStatusControl status={line.status} label={'Job ' + (index + 1) + ' status'} locked={locked}
+              disabled={saving} allowCancel onRefresh={reload} onSave={status => saveLineStatus(line.id, status)}/>
+          : <label>Status (saved with order)<select value={line.status} onChange={event => updateLine(line.id, { status: event.target.value as RepairLine['status'] })}>
           {repairLineStatuses.map(status => <option key={status}>{status}</option>)}
-        </select></label>
+        </select></label>}
         {sourceNotes.fields.length > 0 && <div className={styles.sourceFields}>
           {sourceNotes.fields.map(field => <label key={field.label}>{field.label}
             <input readOnly value={field.label.toLowerCase().includes('status') ? roStatusLabel(field.value) : field.value}/>

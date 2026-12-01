@@ -25,6 +25,9 @@ test('repair orders reject anonymous users, invalid filters, cross-origin saves 
   assert.equal((await handler(post('create', {}, 'https://other.invalid'))).status, 403);
   assert.equal((await handler(post('create', {}))).status, 400);
   assert.equal((await handler(new Request(list.url + '&sort=unknown'))).status, 400);
+  assert.equal((await repairOrdersHandler(store, async () => 0)(post('line-status', {}))).status, 401);
+  assert.equal((await handler(post('line-status', {}, 'https://other.invalid'))).status, 403);
+  assert.equal((await handler(post('line-status', {id:randomUUID(),version:1,lineId:randomUUID(),status:'Scheduled'}))).status, 400);
 });
 
 test('RO checkboxes reflect Done, including legacy cashiering statuses', () => {
@@ -122,6 +125,34 @@ test('repair orders retain existing service rows and save separate job lines ato
     assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version,2);
     await assert.rejects(store.detail(2, LAKEVIEW_ID, draft.id), { status: 403 });
     await assert.rejects(store.detail(1, randomUUID(), draft.id), { status: 403 });
+    const beforeStatus = await store.detail(1, LAKEVIEW_ID, draft.id);
+    const selectedLine = beforeStatus.lines[0];
+    const statusChange = {id:draft.id,version:beforeStatus.version,lineId:selectedLine.id,status:'In Progress'};
+    await assert.rejects(store.updateLineStatus(2, LAKEVIEW_ID, statusChange), {status:403});
+    await assert.rejects(store.updateLineStatus(1, randomUUID(), statusChange), {status:403});
+    const foreignLine = (await store.detail(1, LAKEVIEW_ID, legacy)).lines[0];
+    await assert.rejects(store.updateLineStatus(1, LAKEVIEW_ID, {...statusChange,lineId:foreignLine.id}), {status:404});
+    assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version, beforeStatus.version);
+    let currentVersion = beforeStatus.version;
+    for (const status of ['New','In Progress','Awaiting Parts','Done']) {
+      const response = await handler(post('line-status', {...statusChange,version:currentVersion,status}));
+      assert.equal(response.status,200);
+      const result = await response.json();
+      assert.equal(result.version,++currentVersion);
+      const after = await store.detail(1, LAKEVIEW_ID, draft.id);
+      assert.equal(after.status,beforeStatus.status);
+      assert.equal(after.notes,beforeStatus.notes);
+      assert.equal(after.promised_at.toISOString(),beforeStatus.promised_at.toISOString());
+      assert.deepEqual(after.lines,beforeStatus.lines.map(item=>item.id===selectedLine.id?{...item,status}:item));
+    }
+    await assert.rejects(store.updateLineStatus(1, LAKEVIEW_ID, statusChange), {status:409});
+    const races = await Promise.allSettled(['New','Awaiting Parts'].map(status =>
+      store.updateLineStatus(1, LAKEVIEW_ID, {...statusChange,version:currentVersion,status})));
+    assert.equal(races.filter(result=>result.status==='fulfilled').length,1);
+    assert.equal(races.find(result=>result.status==='rejected').reason.status,409);
+    currentVersion++;
+    await db`update service_jobs set data=jsonb_set(data,'{adminReview}',${db.json({completedBy:'test'})}) where id=${draft.id}`;
+    await assert.rejects(store.updateLineStatus(1, LAKEVIEW_ID, {...statusChange,version:currentVersion}), {status:409});
   } finally {
     await db.end();
     await bootstrap.unsafe('drop schema ' + schema + ' cascade');

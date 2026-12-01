@@ -24,6 +24,8 @@ const createInput = z.object({
   id: uuid, customerId: uuid, unitId: uuid, notes, promised, lines: lines.refine(items => items.length > 0),
 }).strict();
 const updateInput = z.object({ id: uuid, version: z.number().int().positive(), notes, lines, promised }).strict();
+const lineStatusInput = z.object({ id: uuid, version: z.number().int().positive(), lineId: uuid,
+  status: z.enum(repairLineStatuses) }).strict();
 const listInput = z.object({
   q: z.string().trim().max(200),
   status: z.enum(['all', 'open', ...jobStatuses]),
@@ -150,6 +152,25 @@ export function repairOrdersStore(sql: any) {
       });
     },
 
+    async updateLineStatus(actor: number, company: string, value: unknown) {
+      const input = lineStatusInput.parse(value);
+      await access(actor, company);
+      return sql.begin(async (tx: any) => {
+        const [order] = await tx`select version,data from service_jobs where id=${input.id} for update`;
+        if (!order) throw new PlatformError(404, 'Repair order not found.');
+        if (order.version !== input.version) throw new PlatformError(409, 'This repair order changed. Refresh before updating its jobs.');
+        if (order.data.adminReview) throw new PlatformError(409, 'This order is locked after Service Admin review.');
+        const changed = await tx`update repair_order_lines set status=${input.status}
+          where id=${input.lineId} and order_id=${input.id} returning id`;
+        if (!changed.length) throw new PlatformError(404, 'Job line not found on this repair order.');
+        const [saved] = await tx`update service_jobs set version=version+1,updated_at=now()
+          where id=${input.id} returning version`;
+        await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values
+          (${actor},${company},'repair_order.line_status_updated',${tx.json({id:input.id,lineId:input.lineId,status:input.status})})`;
+        return { version: saved.version, status: input.status };
+      });
+    },
+
     async update(actor: number, company: string, value: unknown) {
       const input = updateInput.parse(value);
       await access(actor, company);
@@ -214,6 +235,10 @@ export function repairOrdersHandler(store: ReturnType<typeof repairOrdersStore>,
           sort: searchParams.get('sort') ?? defaultRepairOrderSort, page: searchParams.get('page') ?? '0',
           priority: searchParams.get('priority') ?? 'all', tiles: searchParams.get('view') === 'tiles',
         }));
+      }
+      if (request.method === 'POST' && pathname === '/_api/repair-orders/line-status') {
+        requireSameOrigin(request);
+        return Response.json(await store.updateLineStatus(actor, company, await readBody(request)));
       }
       if (request.method === 'POST' && ['/_api/repair-orders/create', '/_api/repair-orders/update'].includes(pathname)) {
         requireSameOrigin(request);
