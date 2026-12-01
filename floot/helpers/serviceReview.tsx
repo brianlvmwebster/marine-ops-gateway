@@ -7,9 +7,9 @@ export function completeReviewedJob(data:JobData,input:unknown,viewer:{userId:st
  if(!viewer.isServiceAdmin)throw new Error('Service Admin access required.');
  const p=reviewInput.parse(input);
  data=normalizeJobStage(data);
- if(data.status!=='Done')throw new Error('Only Done jobs can be completed after review.');
+ if(data.status!=='Done'||data.adminReview)throw new Error('Only Done jobs can be completed after review.');
  const required=pickupContactRequired(data.returnType);
  if(required&&!p.pickupContactConfirmed)throw new Error('Confirm the customer was contacted for pickup.');
  if(!p.lightspeedClosedConfirmed)throw new Error('Confirm the order was tallied and closed in Lightspeed.');
- return {...data,status:'Completed' as const,adminReview:{completedAt:now.toISOString(),completedBy:viewer.userId,pickupContactRequired:required,pickupContactConfirmed:p.pickupContactConfirmed,lightspeedClosedConfirmed:true,note:p.note}};
+ return {...data,status:'Done' as const,adminReview:{completedAt:now.toISOString(),completedBy:viewer.userId,pickupContactRequired:required,pickupContactConfirmed:p.pickupContactConfirmed,lightspeedClosedConfirmed:true,note:p.note}};
 }

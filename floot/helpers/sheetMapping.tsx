@@ -40,7 +40,7 @@ export function parseSheetCsv(csv:string):SheetRecord[]{
   d.appointment=/^confirm(ed)?$/i.test(raw['Confirm Cancel Appointment']||'')?'Confirmed':/^cancel(l?ed)?$/i.test(raw['Confirm Cancel Appointment']||'')?'Cancelled':'Unconfirmed';
   if(d.appointment==='Cancelled'&&!d.cancelledBy)d.cancelledBy='SOURCE';
   const completed=['1','true','yes'].includes((raw.Completed||'').toLowerCase());
-  d.status=completed?'Done':d.appointment==='Cancelled'?'Cancelled':when?'Scheduled':'New';
+  d.status=completed?'Done':d.appointment==='Cancelled'?'Canceled':'New';
   d.services=split(raw['Requested Services']||'');d.removeItems=split(raw['REMOVE ITEMS']||'');
   d.checklist=d.services.map((label:string)=>({label,done:false}));
   if(!d.trailer)d.importIssues.push('Trailer type not supplied.');
@@ -54,7 +54,7 @@ export type SheetConflict={field:string;localValue:unknown;sourceValue:unknown};
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeSheetJob(local:JobData,baseline:JobData,incoming:JobData,previous:SheetConflict[]=[]){
  local=normalizeJobStage(local);baseline=normalizeJobStage(baseline);incoming=normalizeJobStage(incoming);
- if(local.status==='Completed'&&local.adminReview){
+ if(local.adminReview){
   const conflicts=[...previous];
   for(const field of sourceFields){const l=(local as any)[field],b=(baseline as any)[field],n=(incoming as any)[field];if(!same(b,n)&&!same(l,n)&&!conflicts.some(c=>c.field===field))conflicts.push({field,localValue:l,sourceValue:n});}
   return {data:local,conflicts,changed:false};
@@ -64,7 +64,7 @@ export function mergeSheetJob(local:JobData,baseline:JobData,incoming:JobData,pr
  for(const field of sourceFields){
   const l=(local as any)[field],b=(baseline as any)[field],n=(incoming as any)[field];
   if(same(l,n))continue;
-  if(previous.some(c=>c.field===field)||(!same(b,n)&&(!same(l,b)||(local.status==='Completed'&&!same(b,n))||(field==='status'&&l==='Done'&&n!=='Done')))){
+  if(previous.some(c=>c.field===field)||(!same(b,n)&&(!same(l,b)||(!!local.adminReview&&!same(b,n))||(field==='status'&&l==='Done'&&n!=='Done')))){
    conflicts.push({field,localValue:l,sourceValue:n});continue;
   }
   if(!same(b,n))next[field]=n;

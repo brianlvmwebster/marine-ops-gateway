@@ -28,7 +28,7 @@ test('RO source dates, statuses and three-way edits do not silently corrupt valu
  assert.equal(roDate('11/20/2026 1:30 PM'),'2026-11-20T18:30:00.000Z');
  assert.equal(roDate('11/20/26'),'2026-11-20T05:00:00.000Z');
  assert.throws(()=>roDate('02/30/2026'));assert.throws(()=>roDate('03/08/2026 2:30 AM'));
- assert.equal(roStatus('Cashiered',true),'Cashiered');assert.equal(roStatus('Cashiered'),'Done');
+ assert.equal(roStatus('Cashiered',true),'Done');assert.equal(roStatus('Cashiered'),'Done');
  assert.throws(()=>roStatus('Unrecognized'));
  assert.equal(mergeROValues({notes:'Local'},{notes:'Original'},{notes:'Original'}).values.notes,'Local');
  assert.equal(mergeROValues({notes:'Local'},{notes:'Source change'},{notes:'Original'}).conflict,true);
@@ -50,7 +50,7 @@ test('combined sync is atomic, idempotent, preserves local edits and rejects sta
   await db`create table native_gateway_members(auth_user_id integer,role text,enabled boolean)`;
   await db`insert into users(id,email,display_name) values(1,'owner@example.invalid','Owner'),(2,'member@example.invalid','Member')`;
   await db`insert into native_gateway_members values(1,'admin',true),(2,'user',true)`;
-  for(const name of ['007-platform-foundation','008-customers','022-customer-company-name','010-customer-units','011-service-job-units','019-import-update-audit','021-repair-orders','024-repair-order-promised-at','025-repair-order-cashiering-status','026-ro-sync'])await db.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
+  for(const name of ['007-platform-foundation','008-customers','022-customer-company-name','010-customer-units','011-service-job-units','019-import-update-audit','021-repair-orders','024-repair-order-promised-at','025-repair-order-cashiering-status','026-ro-sync','029-repair-order-statuses'])await db.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
   const customer=randomUUID(),unitId=randomUUID();
   await db`insert into customers(id,company_id,source_system,source_number,last_name) values(${customer},${LAKEVIEW_ID},'lightspeed','0007','Synthetic')`;
   await db`insert into customer_units(id,company_id,customer_id,make,vin) values(${unitId},${LAKEVIEW_ID},${customer},'Test','TESTVIN')`;

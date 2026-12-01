@@ -1,3 +1,5 @@
+import {roStatusLabel} from '../helpers/roStatusLabel';
+import {normalizeStatus,jobStatuses} from '../helpers/workflowModel';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { maxROExportRows, roColumns, optionalROColumns, type ROExportRow } from '../helpers/roExport';
@@ -33,14 +35,8 @@ export function roDate(value: string) {
   return serviceTime.toUtc(`${year}-${match[1].padStart(2,'0')}-${match[2].padStart(2,'0')}`, `${String(hour).padStart(2,'0')}:${match[5] || '00'}`).toISOString();
 }
 export function roStatus(value: string, line = false): string {
-  const status = value.trim();
-  if (status === 'Cashiered') return line ? 'Cashiered' : 'Done';
-  if (status === 'Ready to Cashier') return line ? status : 'Ready';
-  if (['Cancelled', 'Canceled', 'Customer Declined'].includes(status)) return 'Cancelled';
-  if (status === 'Tech Complete') return 'Done';
-  if (['Labor Closed - Parts Requested', 'Not Ready - Need to Special Order Parts', 'Not Ready - Waiting for Parts to PO'].includes(status)) return line ? 'Pending' : 'Awaiting parts';
-  if (['Ready to Work', 'Special Order Received', 'Clocked-out Labor'].includes(status)) return 'In progress';
-  if (['No Activity', 'Estimate', 'Not Ready - Warranty Not Approved', 'Not Ready - Waiting for Customer'].includes(status)) return line ? 'Pending' : 'New';
+  const status = roStatusLabel(value.trim());
+  if ((jobStatuses as readonly string[]).includes(status)) return status;
   throw Error('Unrecognized Lightspeed status.');
 }
 function group(rows: ROExportRow[], key: (row: ROExportRow) => string) {
@@ -55,6 +51,9 @@ function group(rows: ROExportRow[], key: (row: ROExportRow) => string) {
 type Values = Record<string, string | null>;
 type Difference = { field: string; before: string; after: string };
 export function mergeROValues(current: Values, incoming: Values, baseline?: Values) {
+  current = {...current, ...(current.status ? {status:normalizeStatus(current.status)} : {})};
+  incoming = {...incoming, ...(incoming.status ? {status:normalizeStatus(incoming.status)} : {})};
+  if (baseline?.status) baseline={...baseline,status:normalizeStatus(baseline.status)};
   const values = { ...current }, differences: Difference[] = [];
   let conflict = false;
   for (const [field, next] of Object.entries(incoming)) {
@@ -107,7 +106,7 @@ export async function roUpdatePlan(sql: any, company: string, input: z.infer<typ
       held('Duplicate RO or RO Job identity'); continue;
     }
     const row = rows[0], order = matches[0];
-    if (order?.data.adminReview && order.data.status==='Completed') {held('Completed order is locked after Service Admin review');continue;}
+    if (order?.data.adminReview) {held('Reviewed order is locked after Service Admin review');continue;}
     const saved = baselineByNumber.get(number);
     if (saved && saved.order_id!==order?.id) {held('The original synced order identity changed');continue;}
     const existingLines = order ? byOrder.get(order.id)||[] : [];

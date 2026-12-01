@@ -46,7 +46,7 @@ export function repairOrdersStore(sql: any) {
     trim(concat_ws(' ',j.data->>'firstName',j.data->>'lastName')) as customer_name,
     trim(concat_ws(' ',nullif(j.data->>'year','0'),j.data->>'make',j.data->>'model')) as unit_description,
     coalesce(j.data->>'hullId','') as unit_serial,
-    case when j.data->>'status'='Completed' and not j.data ? 'adminReview' then 'Done' else j.data->>'status' end as status`;
+    case j.data->>'status' when 'Completed' then 'Done' when 'Ready' then 'Done' when 'Scheduled' then 'New' when 'Onsite' then 'In Progress' when 'In progress' then 'In Progress' when 'Awaiting parts' then 'Awaiting Parts' when 'Cancelled' then 'Canceled' else j.data->>'status' end as status`;
 
   return {
     async list(actor: number, company: string, value: unknown) {
@@ -69,7 +69,7 @@ export function repairOrdersStore(sql: any) {
       ), filtered as (
         select * from orders
         where (${input.status}='all' or status=${input.status}
-          or (${input.status}='open' and status not in ('Done','Completed','Cancelled') and appointment is distinct from 'Cancelled'))
+          or (${input.status}='open' and status not in ('Done','Canceled') and appointment is distinct from 'Cancelled'))
           and (${priority}='all' or priority=${priority})
           and (concat_ws(' ',number,job_number,customer_name,unit_description,unit_serial,technician) ilike ${pattern}
             or (${tiles} and exists(select 1 from repair_order_lines l where l.order_id=orders.id and l.title ilike ${pattern})))
@@ -94,7 +94,7 @@ export function repairOrdersStore(sql: any) {
     async detail(actor: number, company: string, id: string) {
       await access(actor, company);
       const [order] = await sql`select ${fields},c.customer_id,u.unit_id,coalesce(j.data->>'notes','') as notes,
-        (j.data->>'status'='Completed' and j.data ? 'adminReview') as locked,
+        (j.data ? 'adminReview') as locked,
         coalesce((
           select jsonb_agg(jsonb_build_object('id',l.id,'title',l.title,'notes',l.notes,'status',l.status) order by l.position)
           from repair_order_lines l where l.order_id=j.id
@@ -157,11 +157,11 @@ export function repairOrdersStore(sql: any) {
         const [order] = await tx`select id,version,data from service_jobs where id=${input.id} for update`;
         if (!order) throw new PlatformError(404, 'Repair order not found.');
         if (order.version !== input.version) throw new PlatformError(409, 'This repair order changed. Reopen it before saving.');
-        if (order.data.status === 'Completed' && order.data.adminReview)
+        if (order.data.adminReview)
           throw new PlatformError(409, 'This completed order is locked after Service Admin review.');
         const previous = await tx`select id from repair_order_lines where order_id=${input.id} order by position`;
         if (previous.some((item: { id: string }, i: number) => input.lines[i]?.id !== item.id))
-          throw new PlatformError(400, 'Existing job lines must stay on the order. Use Cancelled for work that will not proceed.');
+          throw new PlatformError(400, 'Existing job lines must stay on the order. Use Canceled for work that will not proceed.');
         await saveLines(tx, input.id, input.lines, previous);
         await tx`update service_jobs set data=jsonb_set(data,'{notes}',to_jsonb(${input.notes}::text)),
           repair_order_promised_at=case when ${input.promised !== undefined} then ${promisedAt}::timestamptz else repair_order_promised_at end,

@@ -6,8 +6,8 @@ import {workflowInput,type AssignmentOption} from './workflowModel';
 export function applyJobWorkflow(current:JobData,input:unknown,options:AssignmentOption[]){
   const p=workflowInput.parse(input);
   current=normalizeJobStage(current);
-  if(current.status==='Completed')throw new Error('Completed jobs are locked after Service Admin review.');
-  if(p.status&&p.status!=='Cancelled'&&current.appointment==='Cancelled')throw new Error('Reopen the cancelled appointment in Edit job before changing its status.');
+  if(!!current.adminReview)throw new Error('Reviewed jobs are locked after Service Admin review.');
+  if(p.status&&p.status!=='Canceled'&&current.appointment==='Cancelled')throw new Error('Reopen the cancelled appointment in Edit job before changing its status.');
   const patch:Partial<JobData>={};
   if(p.status!==undefined)patch.status=p.status;
   if(p.assignmentId!==undefined){

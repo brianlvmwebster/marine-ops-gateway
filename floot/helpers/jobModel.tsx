@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {jobStatuses} from './workflowModel';
+import {storedStatusSchema} from './workflowModel';
 import type { RepairChecklistItem } from './repairOrders';
 const text=z.string().max(10000).default('');
 const base=z.object({
@@ -8,7 +8,7 @@ const base=z.object({
  appointment:z.enum(['Unconfirmed','Confirmed','Cancelled']),cancelledBy:z.string().max(100).default(''),
  pickup:text,trailer:text,trailerLocation:text,lake:text,pickupAddress:text,returnType:text,returnAddress:text,pickupPlaceId:z.string().max(300).optional(),returnPlaceId:z.string().max(300).optional(),
  services:z.array(z.string().min(1).max(500)).max(100),removeItems:z.array(z.string().max(500)).max(100),
- notes:text,technician:z.string().max(100).default('Unassigned'),priority:z.enum(['Normal','High','Urgent']),status:z.enum(jobStatuses),assignmentId:z.uuid().nullable().optional(),assignmentKind:z.enum(['person','group']).nullable().optional(),
+ notes:text,technician:z.string().max(100).default('Unassigned'),priority:z.enum(['Normal','High','Urgent']),status:storedStatusSchema,assignmentId:z.uuid().nullable().optional(),assignmentKind:z.enum(['person','group']).nullable().optional(),
  checklist:z.array(z.object({label:z.string().min(1).max(500),done:z.boolean()})).max(100).default([]),
  adminReview:z.object({completedAt:z.string(),completedBy:z.string(),pickupContactRequired:z.boolean(),pickupContactConfirmed:z.boolean(),lightspeedClosedConfirmed:z.boolean(),note:z.string()}).optional(),
  sourceSubmissionId:z.string().max(100).optional(),importIssues:z.array(z.string().max(500)).max(100).optional()

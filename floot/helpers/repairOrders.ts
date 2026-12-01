@@ -1,9 +1,9 @@
-import type { jobStatuses } from './workflowModel';
+import { jobStatuses, normalizeStatus } from './workflowModel';
 
 export const repairOrdersPath = '/service/repair-orders';
 export const repairOrderPageSize = 25;
-export const repairLineStatuses = ['Pending', 'In progress', 'Done', 'Ready to Cashier', 'Cashiered', 'Cancelled'] as const;
-export const repairLineIsChecked = (status: string) => status === 'Ready to Cashier' || status === 'Cashiered';
+export const repairLineStatuses = jobStatuses;
+export const repairLineIsChecked = (status: string) => normalizeStatus(status) === 'Done';
 export const defaultRepairOrderSort = 'promisedLatest';
 export const repairOrderSorts = [defaultRepairOrderSort, 'promisedSoonest', 'newest', 'oldest', 'updated', 'customer'] as const;
 export const repairOrderSortLabels = {

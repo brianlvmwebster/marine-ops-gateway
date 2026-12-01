@@ -11,6 +11,7 @@ import {
 import { jobStatuses } from '../helpers/workflowModel';
 import { serviceTime } from '../helpers/serviceTime';
 import styles from './repair-orders.module.css';
+import { roStatusLabel } from '../helpers/roStatusLabel';
 import { repairLineNotes } from '../helpers/repairLineNotes';
 
 async function request<T>(company: string, params: URLSearchParams, options?: RequestInit, action = ''): Promise<T> {
@@ -151,7 +152,7 @@ function OrderDetail({ company, id }: { company: string; id: string }) {
   </>;
 }
 
-const newLine = (): RepairLine => ({ id: crypto.randomUUID(), title: '', notes: '', status: 'Pending' });
+const newLine = (): RepairLine => ({ id: crypto.randomUUID(), title: '', notes: '', status: 'New' });
 const ignoreLink = () => {};
 const promisedInput = (date: string | null | undefined) => {
   if (!date) return '';
@@ -217,7 +218,7 @@ function OrderForm({ company, order, reload, onSaved }: {
       <label>Promised date and time (Eastern)<input type="datetime-local" value={promised}
         onChange={event => setPromised(event.target.value)}/></label>
       {sourceOrderNotes.fields.length > 0 && <div className={styles.sourceFields}>
-        {sourceOrderNotes.fields.map(field => <label key={field.label}>{field.label}<input readOnly value={field.value}/></label>)}
+        {sourceOrderNotes.fields.map(field => <label key={field.label}>{field.label}<input readOnly value={field.label.toLowerCase().includes('status') ? roStatusLabel(field.value) : field.value}/></label>)}
       </div>}
       <label>Order notes<textarea rows={3} maxLength={Math.max(0, sourceOrderNotes.notesLimit)} value={notes} onChange={event => setNotes(event.target.value)}/></label>
     </fieldset>
@@ -236,7 +237,7 @@ function OrderForm({ company, order, reload, onSaved }: {
         </select></label>
         {sourceNotes.fields.length > 0 && <div className={styles.sourceFields}>
           {sourceNotes.fields.map(field => <label key={field.label}>{field.label}
-            <input readOnly value={field.value}/>
+            <input readOnly value={field.label.toLowerCase().includes('status') ? roStatusLabel(field.value) : field.value}/>
           </label>)}
         </div>}
         <label className={styles.lineNotes}>Job notes<textarea rows={2} maxLength={Math.max(0, sourceNotes.notesLimit)} value={line.notes}

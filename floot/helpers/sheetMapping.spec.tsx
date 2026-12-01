@@ -15,7 +15,7 @@ describe('Sheet import safety',()=>{
  it('skips otherwise empty rows without treating them as jobs',()=>{
   expect(parseSheetCsv(sample+'\n,,,0,,,,,,').length).toBe(1);
  });
- const b={...emptyJob,sourceSubmissionId:'123',firstName:'Alex',notes:'original',status:'Scheduled' as const};
+ const b={...emptyJob,sourceSubmissionId:'123',firstName:'Alex',notes:'original',status:'New' as const};
  it('merges source-only changes while preserving local assignments and checklists',()=>{
   const local={...b,technician:'Pat',checklist:[{label:'Check',done:true}]};const r=mergeSheetJob(local,b,{...b,notes:'source edit'});expect(r.data.notes).toBe('source edit');expect(r.data.technician).toBe('Pat');expect(r.data.checklist[0].done).toBeTrue();expect(r.conflicts.length).toBe(0);
  });

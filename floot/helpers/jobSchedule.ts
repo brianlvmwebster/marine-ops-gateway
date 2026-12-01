@@ -1,3 +1,4 @@
+import {normalizeStatus} from './workflowModel';
 import type {Job} from './jobModel';
 
 export function scheduleSummary(data: Pick<Job['data'],'serviceDate'|'time'|'duration'|'scheduleMode'>){
@@ -6,7 +7,7 @@ export function scheduleSummary(data: Pick<Job['data'],'serviceDate'|'time'|'dur
 }
 
 export function activeBoardJobs(jobs:Job[]){
-  return jobs.filter(job=>!['Done','Completed','Cancelled'].includes(job.data.status)&&job.data.appointment!=='Cancelled');
+  return jobs.filter(job=>!['Done','Canceled'].includes(normalizeStatus(job.data.status))&&job.data.appointment!=='Cancelled');
 }
 
 export function carryoverJobs(jobs:Job[],today:string){

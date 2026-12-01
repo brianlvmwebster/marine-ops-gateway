@@ -4,7 +4,7 @@ DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint
     WHERE conrelid='repair_order_lines'::regclass AND conname='repair_order_lines_status_check'
-      AND pg_get_constraintdef(oid) LIKE '%Ready to Cashier%') THEN RETURN; END IF;
+      AND (pg_get_constraintdef(oid) LIKE '%Ready to Cashier%' OR pg_get_constraintdef(oid) LIKE '%Awaiting Parts%')) THEN RETURN; END IF;
   ALTER TABLE repair_order_lines DROP CONSTRAINT IF EXISTS repair_order_lines_status_check;
   ALTER TABLE repair_order_lines ADD CONSTRAINT repair_order_lines_status_check
     CHECK (status IN ('Pending','In progress','Done','Ready to Cashier','Cashiered','Cancelled'));

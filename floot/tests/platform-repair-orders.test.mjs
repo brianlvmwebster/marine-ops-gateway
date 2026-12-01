@@ -27,9 +27,9 @@ test('repair orders reject anonymous users, invalid filters, cross-origin saves 
   assert.equal((await handler(new Request(list.url + '&sort=unknown'))).status, 400);
 });
 
-test('RO checkboxes reflect only exact cashiering statuses', () => {
-  for (const status of ['Cashiered', 'Ready to Cashier']) assert.equal(repairLineIsChecked(status), true);
-  for (const status of ['Done', 'Pending', 'In progress', 'Cancelled', 'Tech Complete', 'cashiered'])
+test('RO checkboxes reflect Done, including legacy cashiering statuses', () => {
+  for (const status of ['Done', 'Cashiered', 'Ready to Cashier']) assert.equal(repairLineIsChecked(status), true);
+  for (const status of ['New', 'In Progress', 'Awaiting Parts', 'Canceled', 'Tech Complete', 'cashiered'])
     assert.equal(repairLineIsChecked(status), false);
 });
 
@@ -45,7 +45,7 @@ test('repair orders retain existing service rows and save separate job lines ato
     await db`create table native_gateway_members(auth_user_id integer,role text,enabled boolean)`;
     await db`insert into users(id,email,display_name) values(1,'owner@example.invalid','Owner'),(2,'other@example.invalid','Other')`;
     await db`insert into native_gateway_members values(1,'admin',true)`;
-    for (const name of ['007-platform-foundation', '008-customers', '022-customer-company-name', '010-customer-units', '011-service-job-units', '021-repair-orders', '024-repair-order-promised-at']) {
+    for (const name of ['007-platform-foundation', '008-customers', '022-customer-company-name', '010-customer-units', '011-service-job-units', '021-repair-orders', '024-repair-order-promised-at', '029-repair-order-statuses']) {
       await db.unsafe(await readFile(new URL('../migrations/' + name + '.sql', import.meta.url), 'utf8'));
     }
     const customer = randomUUID(), other = randomUUID(), unit = randomUUID(), wrongUnit = randomUUID(), legacy = randomUUID();
@@ -57,7 +57,7 @@ test('repair orders retain existing service rows and save separate job lines ato
 
     const store = repairOrdersStore(db);
     const handler = repairOrdersHandler(store, actor);
-    const line = { id: randomUUID(), title: 'Inspect steering', notes: '', status: 'Pending' };
+    const line = { id: randomUUID(), title: 'Inspect steering', notes: '', status: 'New' };
     const draft = { id: randomUUID(), customerId: customer, unitId: unit, notes: 'Synthetic intake',
       promised: '2026-12-04T13:30', lines: [line] };
     assert.equal((await handler(post('create', { ...draft, lines: [] }))).status, 400);
@@ -115,11 +115,11 @@ test('repair orders retain existing service rows and save separate job lines ato
     const tile = await store.list(1, LAKEVIEW_ID,
       { q:'Synthetic ready', sort:'promisedLatest', status:'open', priority:'Normal', tiles:true, page:0 });
     assert.equal(tile.total,1);
-    assert.deepEqual(tile.rows[0].checklist.map(item=>item.status), ['Done','Pending','Cashiered','Ready to Cashier','Done']);
+    assert.deepEqual(tile.rows[0].checklist.map(item=>item.status), ['Done','New','Done','Done','Done']);
     assert.ok(tile.rows[0].checklist.every(item=>!('notes' in item)));
-    assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version,3);
+    assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version,2);
     await db.unsafe(cashiering);
-    assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version,3);
+    assert.equal((await store.detail(1, LAKEVIEW_ID, draft.id)).version,2);
     await assert.rejects(store.detail(2, LAKEVIEW_ID, draft.id), { status: 403 });
     await assert.rejects(store.detail(1, randomUUID(), draft.id), { status: 403 });
   } finally {

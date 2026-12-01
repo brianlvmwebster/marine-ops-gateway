@@ -4,7 +4,7 @@ async function handleAuthorized(request:Request){await requireViewer(request);tr
  await trx.selectFrom('sheetImportState').select('id').where('id','=',1).forUpdate().executeTakeFirstOrThrow();
  const source=await trx.selectFrom('sheetJobSources').selectAll().where('jobId','=',p.id).forUpdate().executeTakeFirstOrThrow();
  const job=await trx.selectFrom('serviceJobs').selectAll().where('id','=',p.id).forUpdate().executeTakeFirstOrThrow();
- if((job.data as any).status==='Completed'&&(job.data as any).adminReview&&p.choice==='source')throw new Error('Completed jobs are locked after review. Keep the reviewed dashboard value.');
+ if((job.data as any).adminReview&&p.choice==='source')throw new Error('Reviewed jobs are locked after review. Keep the reviewed dashboard value.');
  if(job.version!==p.version)throw new Error('Job changed. Reload it before resolving the conflict.');
  const conflicts=source.conflicts as unknown as SheetConflict[],conflict=conflicts.find(c=>c.field===p.field);
  if(!conflict)throw new Error('This conflict was already resolved. Reload the job.');
