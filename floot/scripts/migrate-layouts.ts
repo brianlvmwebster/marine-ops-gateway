@@ -1,0 +1,14 @@
+import {readFile} from 'node:fs/promises';
+import {platformDatabase} from '../platform/database';
+
+// Operator-run only. Never connect to Floot or run migrations on web startup.
+const environment=process.env.APP_ENV;
+if(!['staging','production'].includes(environment||'')||process.env.GOOGLE_CLOUD_PROJECT!=='marine-ops'
+ ||new URL(process.env.DATABASE_URL||'').pathname!=='/marine_ops_'+environment||process.env.FLOOT_DATABASE_URL)
+ throw Error('Explicit standalone staging or production database required.');
+const db=platformDatabase(),connection=await db.reserve();
+try{
+ await connection.unsafe(await readFile(new URL('../migrations/028-layouts.sql',import.meta.url),'utf8'));
+ if(environment==='production')await connection.unsafe('GRANT SELECT, INSERT, UPDATE, DELETE ON saved_layouts TO marine_ops_production_app');
+ console.log('Layouts registered; existing layout documents and revisions preserved.');
+}finally{connection.release();await db.end();}

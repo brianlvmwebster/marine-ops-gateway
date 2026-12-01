@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Preserved production editor from lvm-show-layouts main 9c9448d.
 export function initializeLayout(document,window,options={}){
-const localStorage=window.localStorage,ResizeObserver=window.ResizeObserver,DOMPoint=window.DOMPoint,Image=window.Image;
+const localStorage=options.storagePrefix?{getItem:key=>window.localStorage.getItem(options.storagePrefix+key),setItem:(key,value)=>window.localStorage.setItem(options.storagePrefix+key,value)}:window.localStorage,ResizeObserver=window.ResizeObserver,DOMPoint=window.DOMPoint,Image=window.Image;
 const requestAnimationFrame=window.requestAnimationFrame.bind(window);
 return (function() {
 
@@ -14697,7 +14697,7 @@ return (function() {
 			logo.src = state.venue?.logo || "/_cdn/static/layout-brand-lakeview-marine.png";
 			logo.alt = state.venue?.name || "Lakeview Marine";
 			const title = node("div", void 0, heading);
-			node("h1", state.venue?.name || "Boat show layout", title);
+			node("h1", state.venue?.name || "Layout Utility", title);
 			node("p", `Layout checklist · ${date}`, title);
 			node("p", `${printMeasure(state.booth.w)} × ${printMeasure(state.booth.h)} booth · ${inventory.boats.length} boats · ${inventory.dockCount} dock sections`, page, "reportSummary");
 			const [, , w, h] = svg.getAttribute("viewBox").split(/\s+/).map(Number);
@@ -14723,7 +14723,7 @@ return (function() {
 			node("p", "Planning reference · diagram fits the page and is not a measured print scale.", page, "reportNote");
 			const lists = node("section", void 0, report, "checklistPrintPage"), listHeading = node("div", void 0, lists, "checklistHeading");
 			node("h2", "Layout checklist", listHeading);
-			node("p", state.venue?.name || "Boat show layout", listHeading, "reportSummary");
+			node("p", state.venue?.name || "Layout Utility", listHeading, "reportSummary");
 			const columns = node("div", void 0, lists, "checklistColumns"), boats = node("section", void 0, columns, "boatChecklist"), docks = node("section", void 0, columns, "dockChecklist");
 			node("h3", `Boats (${inventory.boats.length})`, boats);
 			if (inventory.boats.length) table(boats, [
@@ -16220,7 +16220,7 @@ $("addDock").onclick = () => {
 	$("export").onclick = () => {
 		const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })), a = document.createElement("a");
 		a.href = url;
-		a.download = "lvm-show-layout.json";
+		a.download = "layout-utility.json";
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1e3);
 	};
@@ -16599,7 +16599,7 @@ $("addDock").onclick = () => {
 	};
 	function syncBranding() {
 		const venue = venueSettings(state.venue);
-		$("layoutTitle").textContent = venue.name || "Boat show layout";
+		$("layoutTitle").textContent = venue.name || "Layout Utility";
 		if (document.activeElement !== $("venueName")) $("venueName").value = venue.name;
 		$("venueLogoPreview").hidden = !venue.logo;
 		$("venueLogoPlaceholder").hidden = !!venue.logo;

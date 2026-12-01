@@ -1,3 +1,4 @@
+import {layoutsHandler,layoutsStore} from '../platform/layouts';
 import {saveDockOutlookToken} from './dock-outlook-token';
 import {productionObjects} from './storage';
 import {gatewayImages} from './gateway-images';
@@ -44,6 +45,8 @@ const images=gatewayImages(platformDatabase(),objects);
 for(const path of ['image','image_upload','image_bytes','image_complete'])app.all('/_api/gateway/'+path,c=>images(c.req.raw));
 const mapping=mappingHandler(mappingStore(platformDatabase(),objects),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/mapping/*',c=>mapping(c.req.raw));
+const layouts=layoutsHandler(layoutsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
+app.all('/_api/layouts/*',c=>layouts(c.req.raw));
 const customers=customersHandler(customersStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
 const jobParts=jobPartsHandler(jobPartsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/job-parts',c=>jobParts(c.req.raw));

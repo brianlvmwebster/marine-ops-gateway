@@ -17,7 +17,7 @@ test('production runtime denies anonymous APIs, legacy login, and integration wr
  try{
   let ready=false;for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:18090/health')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
   assert.ok(ready,output);
-  for(const path of ['/_api/auth/session','/_api/platform','/_api/customers','/_api/units','/_api/parts','/_api/repair-orders','/_api/import-updates','/_api/dock-quotes','/_api/jobs','/_api/gateway/image','/_api/gateway/members','/_api/mapping/maps'])assert.equal((await fetch('http://127.0.0.1:18090'+path)).status,401,path);
+  for(const path of ['/_api/auth/session','/_api/platform','/_api/customers','/_api/units','/_api/parts','/_api/repair-orders','/_api/import-updates','/_api/dock-quotes','/_api/jobs','/_api/gateway/image','/_api/gateway/members','/_api/mapping/maps','/_api/layouts/list','/_api/layouts/load','/_api/layouts/manage'])assert.equal((await fetch('http://127.0.0.1:18090'+path)).status,401,path);
   assert.equal((await fetch('http://127.0.0.1:18090/_api/import-updates/ros/apply',{method:'POST'})).status,401);
   for(const path of ['/_api/auth/register_with_password','/_api/auth/microsoft_login_establish_session','/_api/calendar/sync','/_api/imports/run'])assert.equal((await fetch('http://127.0.0.1:18090'+path,{method:'POST'})).status,403,path);
   assert.equal((await fetch('http://127.0.0.1:18090/_api/auth/microsoft_login_callback?code=bad&state=bad')).status,401);

@@ -21,3 +21,5 @@ Verified the correction on November 23, 2026, revision `marine-ops-staging-00036
 - The API verifier passed login destination, shared customer access, active entitlements, operator controls, stale updates and cross-company denial. No real customer or job records were changed. One browser reload stalled without a server error and succeeded on retry.
 
 Staging uses its isolated test login; Microsoft SSO itself is not exercised here. Production Microsoft sign-in defaults to the root gateway and is unchanged pending authorized cutover.
+
+Layout Utility (`/layouts`) is a gateway-only tool with its own `layouts` entitlement. It does not require Service Desk and does not appear in dashboard navigation or Company settings. Platform administration manages its availability.

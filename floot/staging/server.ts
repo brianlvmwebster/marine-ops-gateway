@@ -1,3 +1,4 @@
+import {layoutsHandler,layoutsStore} from '../platform/layouts';
 import {dockLibrary} from '../production/dock-library';
 import {schedulerHandler} from '../platform/dock-scheduler';
 import {mappingHandler,mappingStore} from '../platform/mapping';
@@ -36,6 +37,8 @@ const scheduler=schedulerHandler(platformDatabase(),async request=>(await getSer
 app.all('/_api/dock/*',c=>scheduler(c.req.raw));
 const mapping=mappingHandler(mappingStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
 app.all('/_api/mapping/*',c=>mapping(c.req.raw));
+const layouts=layoutsHandler(layoutsStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
+app.all('/_api/layouts/*',c=>layouts(c.req.raw));
 const customers=customersHandler(customersStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
 const jobParts=jobPartsHandler(jobPartsStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
 app.all('/_api/job-parts',c=>jobParts(c.req.raw));

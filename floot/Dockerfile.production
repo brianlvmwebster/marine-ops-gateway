@@ -17,6 +17,7 @@ COPY --from=build --chown=node:node /app/helpers ./helpers
 COPY --from=build --chown=node:node /app/pages/parts-source-columns.json ./pages/parts-source-columns.json
 COPY --from=build --chown=node:node /app/endpoints ./endpoints
 COPY --from=build --chown=node:node /app/migrations ./migrations
+COPY --from=build --chown=node:node /app/scripts/migrate-layouts.ts ./scripts/migrate-layouts.ts
 COPY --from=build --chown=node:node /app/scheduler ./scheduler
 COPY --from=build --chown=node:node /app/production ./production
 USER node
