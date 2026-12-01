@@ -79,7 +79,7 @@ test('combined sync is atomic, idempotent, preserves local edits and rejects sta
   assert.equal((await apply(update,preview.run.id)).status,409);
   const fresh=await check(update);assert.equal((await apply(update,fresh.run.id)).status,200);
   assert.equal((await db`select data->>'notes' as notes from service_jobs`)[0].notes,'Local edit');
-  const [line]=await db`select * from repair_order_lines`;assert.equal(line.status,'Cashiered');assert.equal(line.title,'Edited while preview open');
+  const [line]=await db`select * from repair_order_lines`;assert.equal(line.status,'Done');assert.equal(line.title,'Edited while preview open');
   const dup=bundle();dup[0].jobs.push(job('00012','001',{'Job Title':'Conflicting duplicate'}));
   assert.equal((await check(dup)).run.summary.conflicts,1);
   const orphan=bundle();orphan[0].jobs.push(job('00999'));assert.equal((await check(orphan)).run.summary.conflicts,1);

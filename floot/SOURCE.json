@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/brianlvmwebster/service-dashboard",
-  "sourceCommit": "6cb1fd6c675076dd50c3923c793e0e15d04de3ee",
+  "sourceCommit": "9e22b994834411ed612e21a02a4b26733672e161",
   "files": {
     ".dockerignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
     ".gcloudignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
@@ -981,7 +981,7 @@
     "tests/platform-repair-line-notes.test.mjs": "361c0a568cec72f8a35e716693f043dca29f77ec274e29958b85f4746485660d",
     "tests/platform-repair-orders.test.mjs": "ea7a6e1ac4ab0305d51665987a1c7abcbefe8b56fd9b3ec907783fbcd97b1fa1",
     "tests/platform-repair-statuses.test.mjs": "706a5cbd3fce7320a0531f99226b9aad3d15c09d1dfbb9e2e14518a59a79936a",
-    "tests/platform-ro-sync.test.mjs": "6f8f431d1be76a4deccce758b835c7afd437356183c8940fee0d6bb4214b03d0",
+    "tests/platform-ro-sync.test.mjs": "f1a17d309537e5460414b0a31764419c73f3ba4bb0e800d311aa50646bf1449c",
     "tests/platform-scheduler.test.mjs": "06042fff9d89d71b114136e9547832b46e096651275c9d8a67c6ab17d1d532c0",
     "tests/platform-units.test.mjs": "899a639daf208c34225d9f5b2c9af05aacbf8c07ed40efba803e2882e8e69758",
     "tests/platform.test.mjs": "b0baa2df6839b211a3694ce3a3e9871251fa7bd405a1e4e73dbc6b2ee953dd8b",
