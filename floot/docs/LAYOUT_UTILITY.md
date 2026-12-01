@@ -9,3 +9,9 @@ Migration `028-layouts.sql` preserves imported `saved_layouts` IDs, documents, r
 Route-local query caches reset on company/account changes. Browser recovery drafts are scoped to the signed-in account and company. Older unscoped browser drafts remain in storage but are not automatically opened under another identity; an exported layout JSON can still be opened. Saved server layouts remain shared by the company.
 
 Verification uses `tests/platform-layouts.test.mjs` for HTTP boundaries and a disposable PostgreSQL schema for migration preservation/idempotence, save/copy/rename/delete, stale writes, company isolation, membership revocation, and operation with Service Desk disabled. Production runtime tests include anonymous denial of all three layout routes. Staging verification and release status are recorded below; production promotion requires the owner's release request.
+
+## Staging verification — December 1, 2026
+
+Frontend/runtime checks and all 46 PostgreSQL tests passed in GitHub Actions run 46660890287; the concurrent Overview change also passed in run 46661392576. The isolated job `marine-ops-staging-layouts-migrate-255tn` applied migration 028 successfully. Its first execution failed before running the script because Windows CLI argument formatting joined the Node arguments; the corrected invocation uses an explicit delimiter.
+
+Browser verification confirmed the gateway card and Layout Utility naming, adding a dock, saving a synthetic plan, starting blank, reopening the shared plan with the dock intact, opening the model catalog, and returning to the gateway. Dashboard navigation contains no Layout Utility entry. One clearly labeled synthetic verification plan remains in staging. Floot contains zero saved layouts; no operational layout import was necessary. Production/main remain unchanged.

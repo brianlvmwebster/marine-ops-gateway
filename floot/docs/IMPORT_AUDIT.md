@@ -60,4 +60,4 @@ All 139 staging scheduler jobs, three schedules, import metadata and record stat
 
 ### 2026-12-01 - Layout Utility source reconciliation
 
-Read-only Floot source comparison before migration: project version 1795362822017 matches the recorded source snapshot. The layout page, editor and all three persistence endpoints match the recorded hashes. **Outcome: no upstream source changes; nothing imported from Floot.** Standalone gateway changes are implemented in GitHub. No private records were read or copied by this comparison.
+Read-only Floot source comparison before migration: project version 1795362822017 matches the recorded source snapshot. The layout page, editor and all three persistence endpoints match the recorded hashes. **Outcome: no upstream source changes; nothing imported from Floot.** Standalone gateway changes are implemented in GitHub. A read-only aggregate query also confirmed zero saved layouts in Floot; no layout records need transfer. No private records were read or copied by this comparison.
