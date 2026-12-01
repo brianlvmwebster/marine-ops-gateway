@@ -81,8 +81,10 @@ export function RepairOrderTiles({ company }: { company: string }) {
           <RepairOrderChecklist items={order.checklist}/>
           <footer>
             <span>{order.promised_at ? 'Promised ' : ''}{promisedDateLabel(order.promised_at)}</span>
-            {[order.pickup, order.trailer, order.technician].filter(Boolean).length > 0 &&
-              <span>{[order.pickup, order.trailer, order.technician].filter(Boolean).join(' · ')}</span>}
+            {[order.pickup, order.trailer].filter(Boolean).length > 0 &&
+              <span>{[order.pickup, order.trailer].filter(Boolean).join(' · ')}</span>}
+            {order.technician?.trim() && order.technician.trim().toLowerCase() !== 'unassigned' &&
+              <span className={styles.assignee}>{order.technician.trim()}</span>}
           </footer>
         </article>)}
       </div>}

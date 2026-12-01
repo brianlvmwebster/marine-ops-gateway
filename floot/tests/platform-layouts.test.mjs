@@ -68,7 +68,8 @@ test('layouts preserve imported documents, work without Service Desk, and enforc
   await db`update platform_entitlements set status='disabled' where tool_key='layouts'`;
   await assert.rejects(store.list(1),{status:403});
   await assert.rejects(store.manage(1,{action:'delete',id:copy.id,revision:1}),{status:403});
-  await db.unsafe(await readFile(new URL('../migrations/028-layouts.sql',import.meta.url),'utf8'));
+  const rerun=await db.reserve();
+  try{await rerun.unsafe(await readFile(new URL('../migrations/028-layouts.sql',import.meta.url),'utf8'));}finally{rerun.release();}
   await assert.rejects(store.list(1),{status:403}); // Rerunning must not re-enable revoked access.
  }finally{await db.end();const clean=postgres(process.env.TEST_DATABASE_URL,{onnotice:()=>{}});await clean.unsafe(`drop schema ${schema} cascade`);await clean.end();}
 });
