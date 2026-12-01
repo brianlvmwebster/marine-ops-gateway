@@ -64,6 +64,7 @@ export function repairOrdersStore(sql: any) {
       };
       const rows = await sql`with orders as (
         select ${fields},j.job_number,j.data->>'priority' as priority,j.data->>'appointment' as appointment,
+          (j.data ? 'adminReview') as locked,
           j.data->>'pickup' as pickup,j.data->>'trailer' as trailer,j.data->>'technician' as technician
         from service_jobs j
       ), filtered as (

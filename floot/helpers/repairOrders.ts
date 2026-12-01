@@ -26,6 +26,7 @@ export type RepairLine = {
 export type RepairChecklistItem = Pick<RepairLine, 'id' | 'title' | 'status'>;
 
 export type RepairOrderTile = RepairOrderRow & {
+  locked: boolean;
   checklist: RepairChecklistItem[];
   pickup: string;
   trailer: string;

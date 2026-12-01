@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from './Button';
 import { companyUrl } from './CompanyWorkspace';
 import { RepairOrderChecklist } from './RepairOrderChecklist';
+import { RepairOrderStatusControl } from './RepairOrderStatusControl';
 import {
   defaultRepairOrderSort, promisedDateLabel, repairOrderPageSize, repairOrderSortLabels,
   repairOrderSorts, repairOrdersPath, type RepairOrderTile,
@@ -74,8 +75,9 @@ export function RepairOrderTiles({ company }: { company: string }) {
         {result.rows.map(order => <article key={order.id} className={styles.tile} aria-label={order.number}>
           <div className={styles.tileHeading}>
             <Link to={companyUrl(repairOrdersPath + '/' + order.id, company)}>{order.number}</Link>
-            <span>{order.status}</span>
           </div>
+          <RepairOrderStatusControl key={order.id + ':' + order.version} order={order}
+            onSaved={() => setRetry(value => value + 1)}/>
           <strong>{order.customer_name || 'Customer unspecified'}</strong>
           {order.unit_description && <p>{order.unit_description}</p>}
           <RepairOrderChecklist items={order.checklist}/>

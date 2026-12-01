@@ -1,6 +1,8 @@
-# Repair order statuses — December 1, 2026
+# Repair order statuses â€” December 1, 2026
 
 Orders and individual job lines use only New, In Progress, Awaiting Parts, Done, and Canceled. Status selectors, filters, scheduling, imports, and checklist completion use this vocabulary. Done job lines are checked. Scheduling a job does not change its work status. Admin review remains separate metadata and locks the reviewed Done record.
+
+Overview RO cards provide a single-row New / IP / Parts / Done control in gold, blue, orange, and green. Clicking a different segment posts the order ID, current version, and full status to the existing workflow endpoint. The saved status appears pressed; controls disable during saving and after admin review. Errors retain the previous selection and offer a refresh. Canceled orders remain labeled explicitly with no segment selected.
 
 Existing Pending/Scheduled records map to New; Onsite maps to In Progress; Ready/Completed/Ready to Cashier/Cashiered map to Done; Cancelled maps to Canceled. Existing In progress/Awaiting parts spelling is standardized. Lightspeed waiting-for-parts job lines now map to Awaiting Parts. Original source notes and import baselines are retained; comparisons normalize legacy status names before resolving local edits.
 
