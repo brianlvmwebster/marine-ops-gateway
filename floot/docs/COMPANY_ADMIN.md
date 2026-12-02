@@ -46,3 +46,9 @@ Production revision `marine-ops-production-00016-vud` serves 100% of traffic fro
 - Approved privacy notice published at `https://www.marineopstech.net/privacy` and linked in both providers' branding. Google credential download was removed after Secret Manager storage was verified.
 - DNS aliases for www, admin and mot-demo point to the existing Firebase site. Demo remains empty for owner-managed onboarding; no demo sign-in was performed. Current tools retain their existing Lakeview rollout restrictions. Defining a new company subdomain does not automatically provision DNS or a hosting certificate.
 - Outlook synchronization remains paused. Credentials remain secret-backed. Microsoft's new client credential uses the recommended 180-day lifetime and must be rotated before expiry.
+
+### Final launch verification
+
+Final production revision `marine-ops-production-00018-bob` serves 100% of traffic from source `c0d431644d2dc341177501053ec6536b153fa605`, built successfully by Cloud Build `1b4c3f90-0f60-483c-b374-952f290ee6f8`. This includes the central company chooser's Sign out control. Source build #172 and backup build #105 passed. The prior launch revision remains available for rollback.
+
+All initial public hosts, including `mot-demo.marineopstech.net`, passed normal HTTPS validation. Final preview checks passed for database readiness, provider callbacks/scopes, host-only cookies, anonymous access denial, destination handoff and unknown-host rejection. Live central sign-out returned to the Microsoft/Google login page; a fresh approved Microsoft sign-in returned to the chooser and successfully opened the operator administration console. Demo still has no users, and existing Lakeview-only app restrictions remain enforced.
