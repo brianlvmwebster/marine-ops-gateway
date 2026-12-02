@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/brianlvmwebster/service-dashboard",
-  "sourceCommit": "2bef4d1ed2ab02b95e43c8056763ba353ac55470",
+  "sourceCommit": "c0d431644d2dc341177501053ec6536b153fa605",
   "files": {
     ".dockerignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
     ".gcloudignore": "f4abb4fc26b33ebc7f2a9414bd6b7462de77a97908eaa1b5cc13d4cd8b64f1a6",
@@ -590,7 +590,7 @@
     "pages/apps.$slug.module.css": "f4e94d3b40cd11e695cc72f8459c022ec04703c58143cb68069ff81795d5da77",
     "pages/apps.$slug.pageLayout.tsx": "9ac3bea6362526cab9651b357242f46526905384a7cac4e2145f6280414d84fc",
     "pages/apps.$slug.tsx": "945cf7b14a88222d7ca98d7b1933f76b49a1f4904d350241efe25e2cfdb0ea9d",
-    "pages/companies.tsx": "041af08c6a62eed7a9dc53a84c7603a93cbe65c7b19ec1b98d6bf13386679712",
+    "pages/companies.tsx": "9acbdbe2e212fff91c20554bb433af8cee73a734cf8860f96547e29f49acaba7",
     "pages/company-home.tsx": "fe95cd36a2176b4871d56622d52cec8ca728e7c78944a50688a5664bdc88beeb",
     "pages/customers.css": "1226f04efd064bb6d88e1e7a4bb32dc6c579f0d086d822c01ac7903fc112e4d7",
     "pages/customers.tsx": "4b7b89b15d6c1dc132d2777a31c84fc4e8f5310d4622d8ed05cf9191039e3ab3",
