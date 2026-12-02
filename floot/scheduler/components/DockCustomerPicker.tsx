@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Group, Loader, NativeSelect, Stack, Text, TextInput } from '@mantine/core';
 import { customerDisplayName, type CustomerContact } from '../../helpers/customerJobContact';
-import { LAKEVIEW_ID } from '../../platform/policy';
+import {clientCompanyId} from '../../helpers/clientCompany';
 
 type Address = {
   label: 'primary' | 'alternate'; line1: string; line2: string; city: string; state: string; postal_code: string;
@@ -35,9 +35,9 @@ export function DockCustomerPicker({ disabled, selected, selectedAddress, onCust
   useEffect(() => {
     if (!search) return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ companyId: LAKEVIEW_ID, status: 'active', q: search.query, page: String(search.page) });
     async function load() {
       try {
+        const params = new URLSearchParams({ companyId: await clientCompanyId(), status: 'active', q: search.query, page: String(search.page) });
         const response = await fetch('/_api/customers?' + params, { signal: controller.signal, cache: 'no-store' });
         if (!response.ok) throw new Error(response.status === 403 ? 'The shared Customers list is unavailable for your account.' : 'Customers could not be loaded.');
         const data = await response.json();

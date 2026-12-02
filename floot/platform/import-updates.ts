@@ -4,7 +4,7 @@ import { customerAddressFields, customerContacts, customerExportColumns, maxCust
 import { maxPartsUploadBytes } from '../helpers/partsExport';
 import { customerFields, readBody } from './customers';
 import { customerDisplayName } from '../helpers/customerJobContact';
-import { LAKEVIEW_ID, PlatformError, requireManager, requireSameOrigin } from './policy';
+import { PlatformError, requireManager, requireSameOrigin } from './policy';
 import { platformStore } from './store';
 import { partsInputRows, partsUpdatePlan, writePartsUpdate } from './parts-update';
 import { maxROUploadBytes } from '../helpers/roExport';
@@ -162,8 +162,8 @@ const auditColumns = 'id::text, dataset, source, checked_at, status, summary, ap
 export function importUpdatesStore(sql: any) {
   const platform = platformStore(sql);
   async function access(actor: number, company: string, area?: ImportArea) {
-    if (area === 'parts' && company !== LAKEVIEW_ID) throw new PlatformError(403, 'Parts Inventory is Lakeview-only.');
-    if (area === 'ros' && company !== LAKEVIEW_ID) throw new PlatformError(403, 'RO sync is Lakeview-only.');
+
+
     if (area === 'ros') await platform.toolAccess(actor, company, 'customers');
     if (area) return requireManager(await platform.toolAccess(actor, company, imports[area].tool));
     const [membership] = await sql`

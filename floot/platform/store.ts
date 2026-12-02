@@ -1,3 +1,4 @@
+import {requestCompany} from './company-context';
 import {randomUUID} from 'node:crypto';
 import {LAKEVIEW_ID, PlatformError, requireCompany, requireManager, requireTool, validateMembershipChange} from './policy.ts';
 import type {Access, Role} from './policy.ts';
@@ -107,6 +108,7 @@ export function platformStore(sql: any) {
       });
     },
     async toolAccess(userId: number, companyId: string, toolKey: string) {
+      const scoped=requestCompany();if(scoped!==undefined&&scoped!==companyId)throw new PlatformError(403,'Open this app at its company address.');
       // One statement provides a consistent membership + entitlement snapshot; no cached grants.
       const rows = await sql`select m.company_id,m.role,m.status,c.status as company_status,t.available,t.rollout_company_id,e.status as tool_status
         from platform_memberships m join platform_companies c on c.id=m.company_id

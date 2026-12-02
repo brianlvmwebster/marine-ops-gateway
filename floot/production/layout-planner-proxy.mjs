@@ -9,7 +9,7 @@ export function layoutPlannerProxy({authorize, upstream, fetcher=fetch, identity
     if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
     let actor;
     try {actor=await authorize(request);} catch(error) {
-      if(error.status===401)return new Response(null,{status:303,headers:{Location:'/_api/auth/microsoft_login_authorize?next=%2Flayout-planner%2F','Cache-Control':'no-store'}});
+      if(error.status===401)return new Response(null,{status:303,headers:{Location:'/login','Cache-Control':'no-store'}});
       return new Response('Layout Planner access is unavailable. Contact your company administrator.',{status:error.status===403?403:503,headers:{'Cache-Control':'no-store'}});
     }
     if(!Number.isSafeInteger(actor)||actor<1)return new Response('Access denied',{status:403});

@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from 'react';
 import {Button} from './Button';
 import {Input} from './Input';
-import {LAKEVIEW_ID} from '../platform/policy';
+import {clientCompanyId} from '../helpers/clientCompany';
 import {unitJobVessel,type JobUnit} from '../helpers/unitJobVessel';
-async function read(path:string,signal?:AbortSignal){const r=await fetch('/_api/units'+path+(path.includes('?')?'&':'?')+'companyId='+LAKEVIEW_ID,{signal});const v=await r.json();if(!r.ok)throw Error(v.error||'Unit lookup unavailable.');return v;}
+async function read(path:string,signal?:AbortSignal){const r=await fetch('/_api/units'+path+(path.includes('?')?'&':'?')+'companyId='+await clientCompanyId(),{signal});const v=await r.json();if(!r.ok)throw Error(v.error||'Unit lookup unavailable.');return v;}
 const title=(u:JobUnit)=>[u.year,u.make,u.model,u.name].filter(Boolean).join(' ')||'Unit';
 export function JobUnitPicker({jobId,customerId,disabled,onBusyChange,onSelect,requiredSelection=false}:{jobId?:string;customerId?:string;disabled:boolean;requiredSelection?:boolean;onBusyChange:(busy:boolean)=>void;onSelect:(id:string|undefined,vessel?:ReturnType<typeof unitJobVessel>)=>void}){
  const [linked,setLinked]=useState<JobUnit|null>(null),[selected,setSelected]=useState<JobUnit|null>(null),[checking,setChecking]=useState(!!jobId),[linkError,setLinkError]=useState('');

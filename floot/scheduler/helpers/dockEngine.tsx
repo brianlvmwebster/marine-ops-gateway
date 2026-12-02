@@ -792,10 +792,12 @@ function printJobSummary(
     PRINT_LOGO_DATA_URI
   );
 }
-function renderPrintJobSummary(printWindow, location, logoDataUri) {
+async function renderPrintJobSummary(printWindow, location, logoDataUri) {
   if (!printWindow || printWindow.closed) return;
   const editUrl = window.schedulerUI.jobEditUrl(location);
-  const html = dockPrintHtml(location, { logoDataUri, editUrl: editUrl ? new URL(editUrl, window.location.origin).href : '' });
+  const {clientCompany,companyLogoUrl}=await import('../../helpers/clientCompany');
+  let company;try{company=await clientCompany();}catch{alert('Company branding could not load. Please retry printing.');return;}
+  const html = dockPrintHtml(location, { logoDataUri:companyLogoUrl(company),companyName:company.name, editUrl: editUrl ? new URL(editUrl, window.location.origin).href : '' });
   printWindow.document.open();
   printWindow.document.write(html);
   printWindow.document.close();

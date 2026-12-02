@@ -1,3 +1,4 @@
+import {SchedulerCompanyLogo,SchedulerCompanyName} from './SchedulerCompanyBrand';
 // @ts-nocheck
 // Existing scheduler interface preserved for migration.
 import {DockRepairOrderPicker} from './DockRepairOrderPicker';
@@ -132,7 +133,7 @@ export function DockNewJob() {
     } catch (failure) { setError(failure.message); }
   }, [request]);
   useEffect(() => {
-    document.title = editMode ? 'Edit job · Lakeview Dock Crew' : 'Add a job · Lakeview Dock Crew';
+    document.title = editMode ? 'Edit job · Marine Ops Dock Crew' : 'Add a job · Marine Ops Dock Crew';
     loadWaters();
     if (editMode) loadEdit(); else { checkConnection(); loadSchedules(); }
   }, [checkConnection, loadEdit, loadSchedules, loadWaters]);
@@ -204,7 +205,7 @@ export function DockNewJob() {
   const ready = !addressResolving && (editMode ? recordLoaded && !conflict : schedules.some(item => item.id === draft.scheduleId && !item.archived) && connection?.connected && allowedDate && draft.start && checkedAt && !loading);
   const input = (key, label, required = false, options = {}) => <TextInput label={label} value={draft[key]} onChange={event => setField(key, event.currentTarget.value)} required={required && !editMode} {...options} />;
   return <>
-    <header className="entry-header"><Container size="lg"><Group justify="space-between"><Group gap="sm" wrap="nowrap"><img className="header-logo" src="/scheduler-assets/lakeview-logo.png" alt="Lakeview Marine Dock & Lift Services" width="117" height="78" /><div><Text size="xs" c="lakeview" fw={700} tt="uppercase">Lakeview Marine</Text><Title order={1} size="h3">{editMode ? 'Edit crew job' : 'Add a crew job'}</Title></div></Group><Button component="a" href="/dockscheduler" variant="default" leftSection={<IconArrowLeft size={14} />}>Scheduler</Button></Group></Container></header>
+    <header className="entry-header"><Container size="lg"><Group justify="space-between"><Group gap="sm" wrap="nowrap"><SchedulerCompanyLogo/><div><Text size="xs" c="lakeview" fw={700} tt="uppercase"><SchedulerCompanyName/></Text><Title order={1} size="h3">{editMode ? 'Edit crew job' : 'Add a crew job'}</Title></div></Group><Button component="a" href="/dockscheduler" variant="default" leftSection={<IconArrowLeft size={14} />}>Scheduler</Button></Group></Container></header>
     <Container size="lg" py="xl">
       {success ? <Paper withBorder p="xl" radius="lg"><Stack align="flex-start"><Badge color="teal" leftSection={<IconCheck size={12} />}>Saved</Badge><Title order={2}>{editMode ? 'Job changes saved' : 'Job and appointment saved'}</Title><Text>{success.job.fullName} {editMode ? 'has been updated.' : 'is now in the scheduler.'}</Text><Group><Button component="a" href="/dockscheduler">View scheduler</Button>{success.eventUrl && <Button component="a" href={success.eventUrl} target="_blank" rel="noopener noreferrer" variant="light">Open Outlook event</Button>}{editMode ? <Button variant="default" onClick={() => { setSuccess(null); setLocked(false); loadEdit(true); }}>Continue editing</Button> : <Button variant="default" onClick={() => { setDraft({ ...empty, scheduleId: draft.scheduleId, requestId: crypto.randomUUID(), date: null, duration: '120', start: null }); setSelectedCustomer(null); setSelectedAddress(''); setLocked(false); setSuccess(null); }}>Add another job</Button>}</Group></Stack></Paper> : <>
         <Text c="dimmed" mb="lg">{editMode ? 'Update this job’s details and save your changes.' : 'Enter the customer and work details, then choose an available time for the selected schedule.'}</Text>

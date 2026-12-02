@@ -1,3 +1,5 @@
+import {useSchedulerCompany} from './SchedulerCompanyBrand';
+import {companyLogoUrl} from '../../helpers/clientCompany';
 import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Button, Group, Modal, Stack } from '@mantine/core';
 import { dockPrintHtml, type DockPrintJob } from '../helpers/dockPrintHtml';
@@ -5,10 +7,11 @@ import { dockPrintHtml, type DockPrintJob } from '../helpers/dockPrintHtml';
 export function DockJobPreview({ job, scheduleName, onClose }: {
   job: DockPrintJob; scheduleName: string; onClose: () => void;
 }) {
+  const company=useSchedulerCompany();
   const frame = useRef<HTMLIFrameElement>(null);
   const [loadedHtml, setLoadedHtml] = useState('');
   const [error, setError] = useState('');
-  const html = useMemo(() => dockPrintHtml(job, { scheduleName, showToolbar: false }), [job, scheduleName]);
+  const html = useMemo(() => dockPrintHtml(job, { scheduleName, showToolbar: false, companyName:company?.name||'Marine Ops',logoDataUri:company?companyLogoUrl(company):'' }), [job, scheduleName,company]);
   function print() {
     try {
       const target = frame.current?.contentWindow;

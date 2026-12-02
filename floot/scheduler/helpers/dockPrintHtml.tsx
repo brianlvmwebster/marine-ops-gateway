@@ -21,7 +21,7 @@ function completionDateLabel(value: string) {
   return parts ? parts[2] + '/' + parts[3] + '/' + parts[1] : String(value || '');
 }
 
-export function dockPrintHtml(location: DockPrintJob, {scheduleName = '', editUrl = '', showToolbar = true, logoDataUri = '/scheduler-assets/lakeview-logo.png'} = {}) {
+export function dockPrintHtml(location: DockPrintJob, {scheduleName = '', editUrl = '', showToolbar = true, logoDataUri = '', companyName = 'Marine Ops'} = {}) {
   const displayName =
     location.fullName || 'Customer';
   const safeFilename =
@@ -99,9 +99,9 @@ export function dockPrintHtml(location: DockPrintJob, {scheduleName = '', editUr
       ? (
           '<img src="' +
             escapeHtml(logoDataUri) +
-          '" alt="Lakeview Marine">'
+          '" alt="' + escapeHtml(companyName) + '">'
         )
-      : '<div class="brand-text">Lakeview Marine</div>';
+      : '<div class="brand-text">' + escapeHtml(companyName) + '</div>';
   const editButton =
     editUrl
       ? (
@@ -156,7 +156,7 @@ export function dockPrintHtml(location: DockPrintJob, {scheduleName = '', editUr
         '<header class="mast">' +
           '<div class="brand">' + logo + '</div>' +
           '<div class="heading">' +
-            '<h1>Lakeview Marine</h1>' + '<div>' + escapeHtml(scheduleName || 'Dock Crew Scheduler') + '</div>' +
+            '<h1>' + escapeHtml(companyName) + '</h1>' + '<div>' + escapeHtml(scheduleName || 'Dock Crew Scheduler') + '</div>' +
             '<div class="subtitle">QUICK JOB SUMMARY</div>' +
           '</div>' +
           '<div class="status">' +

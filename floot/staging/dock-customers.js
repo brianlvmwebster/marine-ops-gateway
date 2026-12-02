@@ -1,14 +1,14 @@
 // Staging-only integration with the bundled Dock Builder workspace API.
 (() => {
  'use strict';
- const company='00000000-0000-4000-8000-000000000001',workspace=window.LVMQuoteWorkspace,$=id=>document.getElementById(id);
+ const company='__MARINE_OPS_COMPANY__',workspace=window.LVMQuoteWorkspace,$=id=>document.getElementById(id);
  let active=null,customerId=null,locked=false,busy=false,dirty=false,muted=false,draftId=crypto.randomUUID(),page=0;
  const entry=document.createElement('button');entry.type='button';entry.textContent='Customer & saved quotes';entry.id='customerQuotes';
  document.querySelector('.site-logout').before(entry);
  const dialog=document.createElement('dialog');dialog.id='customerQuoteDialog';dialog.setAttribute('aria-labelledby','customerQuoteTitle');dialog.style.cssText='width:800px;max-height:90vh;overflow:auto';
  dialog.innerHTML=`<h2 id="customerQuoteTitle">Customer & saved quotes</h2><button type="button" id="closeCustomerQuote">Close</button>
  <p id="quoteCustomerMessage" role="status"></p><p id="quoteCustomerError" role="alert"></p>
- <fieldset id="quoteCustomerFields"><legend>Lakeview customer</legend><label for="quoteCustomerSearch">Find a Lakeview customer</label><input id="quoteCustomerSearch" maxlength="200" placeholder="Name, Lightspeed number, email or phone"><button type="button" id="searchQuoteCustomer">Search customers</button><div id="quoteCustomerResults"></div><p id="quoteCustomerSelected"></p><button type="button" id="clearQuoteCustomer">Clear selection</button>
+ <fieldset id="quoteCustomerFields"><legend>company customer</legend><label for="quoteCustomerSearch">Find a company customer</label><input id="quoteCustomerSearch" maxlength="200" placeholder="Name, Lightspeed number, email or phone"><button type="button" id="searchQuoteCustomer">Search customers</button><div id="quoteCustomerResults"></div><p id="quoteCustomerSelected"></p><button type="button" id="clearQuoteCustomer">Clear selection</button>
  <p>Selection fills the contact details below. Mobile phone is preferred, then home, then work. Editing these details changes this quote only.</p>
  <label for="quoteContactName">Customer name</label><input id="quoteContactName" maxlength="200">
  <label for="quoteContactEmail">Contact email</label><input id="quoteContactEmail" maxlength="500">
@@ -16,7 +16,7 @@
  <label for="quoteContactAddress">Contact address</label><input id="quoteContactAddress" maxlength="1500">
  <label for="stagingQuoteName">Quote name</label><input id="stagingQuoteName" maxlength="200">
  <button type="button" id="saveCustomerQuote">Save quote</button><button type="button" id="copyCustomerQuote">Save as new quote</button></fieldset>
- <h3>Saved Lakeview quotes</h3><label for="savedQuoteSearch">Search saved quotes</label><input id="savedQuoteSearch" maxlength="200"><button type="button" id="findSavedQuotes">Find saved quotes</button><div id="savedCustomerQuotes"></div><button type="button" id="previousSavedQuotes" hidden>Previous quotes</button><button type="button" id="nextSavedQuotes" hidden>Next quotes</button>`;
+ <h3>Saved company quotes</h3><label for="savedQuoteSearch">Search saved quotes</label><input id="savedQuoteSearch" maxlength="200"><button type="button" id="findSavedQuotes">Find saved quotes</button><div id="savedCustomerQuotes"></div><button type="button" id="previousSavedQuotes" hidden>Previous quotes</button><button type="button" id="nextSavedQuotes" hidden>Next quotes</button>`;
  document.body.append(dialog);
  function message(value){$('quoteCustomerMessage').textContent=value;}
  function error(value){$('quoteCustomerError').textContent=value;}

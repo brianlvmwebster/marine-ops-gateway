@@ -1,3 +1,4 @@
+import {currentCompanyId} from '../platform/company-context';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import superjson from 'superjson';
@@ -5,20 +6,20 @@ import {layoutActionSchema} from '../helpers/savedLayoutTypes';
 import {gatewayJson,limitedGatewayBody} from '../helpers/gatewayResponse';
 import {GatewayAccessError} from '../helpers/gatewayPolicy';
 import {platformStore} from './store';
-import {LAKEVIEW_ID,PlatformError,requireSameOrigin} from './policy';
+import {PlatformError,requireSameOrigin} from './policy';
 
 const metadata=(row:any)=>({id:row.id,name:row.name,revision:row.revision,updatedAt:row.updated_at,updatedBy:row.updated_by});
 export function layoutsStore(sql:any){
  const platform=platformStore(sql);
- const access=(actor:number)=>platform.toolAccess(actor,LAKEVIEW_ID,'layouts');
+ const access=(actor:number)=>platform.toolAccess(actor,currentCompanyId(),'layouts');
  return {
   async list(actor:number){
    await access(actor);
-   return (await sql`select id,name,revision,updated_at,updated_by from saved_layouts where company_id=${LAKEVIEW_ID} order by updated_at desc,id`).map(metadata);
+   return (await sql`select id,name,revision,updated_at,updated_by from saved_layouts where company_id=${currentCompanyId()} order by updated_at desc,id`).map(metadata);
   },
   async load(actor:number,id:string){
    await access(actor);
-   const [row]=await sql`select * from saved_layouts where company_id=${LAKEVIEW_ID} and id=${id}`;
+   const [row]=await sql`select * from saved_layouts where company_id=${currentCompanyId()} and id=${id}`;
    if(!row)throw new PlatformError(404,'This layout no longer exists.');
    return {...metadata(row),document:row.document};
   },
@@ -31,17 +32,17 @@ export function layoutsStore(sql:any){
     if(!user)throw new PlatformError(403,'Company access is unavailable.');
     let rows;
     if(p.action==='save'&&!p.id){
-     rows=await tx`insert into saved_layouts(id,company_id,name,document,updated_by) values(${randomUUID()},${LAKEVIEW_ID},${p.name},${tx.json(p.document)},${user.email}) returning *`;
+     rows=await tx`insert into saved_layouts(id,company_id,name,document,updated_by) values(${randomUUID()},${currentCompanyId()},${p.name},${tx.json(p.document)},${user.email}) returning *`;
     }else if(p.action==='delete'){
-     rows=await tx`delete from saved_layouts where company_id=${LAKEVIEW_ID} and id=${p.id} and revision=${p.revision} returning *`;
+     rows=await tx`delete from saved_layouts where company_id=${currentCompanyId()} and id=${p.id} and revision=${p.revision} returning *`;
     }else if(p.action==='rename'){
-     rows=await tx`update saved_layouts set name=${p.name},revision=revision+1,updated_at=now(),updated_by=${user.email} where company_id=${LAKEVIEW_ID} and id=${p.id} and revision=${p.revision} returning *`;
+     rows=await tx`update saved_layouts set name=${p.name},revision=revision+1,updated_at=now(),updated_by=${user.email} where company_id=${currentCompanyId()} and id=${p.id} and revision=${p.revision} returning *`;
     }else{
-     rows=await tx`update saved_layouts set name=${p.name},document=${tx.json(p.document)},revision=revision+1,updated_at=now(),updated_by=${user.email} where company_id=${LAKEVIEW_ID} and id=${p.id!} and revision=${p.revision!} returning *`;
+     rows=await tx`update saved_layouts set name=${p.name},document=${tx.json(p.document)},revision=revision+1,updated_at=now(),updated_by=${user.email} where company_id=${currentCompanyId()} and id=${p.id!} and revision=${p.revision!} returning *`;
     }
     if(!rows.length)throw new PlatformError(409,'This layout was changed or deleted by someone else. Load the latest version, or save your work as a new layout.');
     const row=rows[0];
-    await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${LAKEVIEW_ID},${'layout.'+p.action},${tx.json({id:row.id,revision:row.revision})})`;
+    await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${currentCompanyId()},${'layout.'+p.action},${tx.json({id:row.id,revision:row.revision})})`;
     return p.action==='delete'?{id:row.id}:metadata(row);
    });
   }

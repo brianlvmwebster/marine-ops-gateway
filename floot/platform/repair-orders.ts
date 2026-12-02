@@ -7,7 +7,7 @@ import { serviceTime } from '../helpers/serviceTime';
 import { unitJobVessel } from '../helpers/unitJobVessel';
 import { jobStatuses } from '../helpers/workflowModel';
 import { readBody } from './customers';
-import { LAKEVIEW_ID, PlatformError, requireSameOrigin } from './policy';
+import { PlatformError, requireSameOrigin } from './policy';
 import { platformStore } from './store';
 
 const uuid = z.uuid();
@@ -38,7 +38,7 @@ const listInput = z.object({
 export function repairOrdersStore(sql: any) {
   const platform = platformStore(sql);
   async function access(actor: number, company: string, creating = false) {
-    if (company !== LAKEVIEW_ID) throw new PlatformError(403, 'Repair Orders is available for Lakeview only.');
+
     await platform.toolAccess(actor, company, 'service-desk');
     if (creating) await platform.toolAccess(actor, company, 'customers');
   }

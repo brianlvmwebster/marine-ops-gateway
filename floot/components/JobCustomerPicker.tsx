@@ -2,8 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {Button} from './Button';
 import {Input} from './Input';
 import {customerDisplayName,customerJobContact,type CustomerContact as Customer} from '../helpers/customerJobContact';
-import {LAKEVIEW_ID} from '../platform/policy';
-async function read(path:string,signal?:AbortSignal){const r=await fetch('/_api/customers'+path+(path.includes('?')?'&':'?')+'companyId='+LAKEVIEW_ID,{signal});const v=await r.json();if(!r.ok)throw new Error(v.error||'Customer lookup unavailable.');return v;}
+import {clientCompanyId} from '../helpers/clientCompany';
+async function read(path:string,signal?:AbortSignal){const r=await fetch('/_api/customers'+path+(path.includes('?')?'&':'?')+'companyId='+await clientCompanyId(),{signal});const v=await r.json();if(!r.ok)throw new Error(v.error||'Customer lookup unavailable.');return v;}
 export function JobCustomerPicker({jobId,disabled,onSelect,onBusyChange,onLinkedCustomer,requiredSelection=false}:{jobId?:string;disabled:boolean;requiredSelection?:boolean;onLinkedCustomer:(id:string|undefined)=>void;onBusyChange:(busy:boolean)=>void;onSelect:(id:string|undefined,contact?:ReturnType<typeof customerJobContact>)=>void}){
  const [query,setQuery]=useState(''),[rows,setRows]=useState<Customer[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(!!jobId),[selected,setSelected]=useState<Customer|null>(null),[linked,setLinked]=useState(false),[searched,setSearched]=useState(false);
  const [searchRevision,setSearchRevision]=useState(0),[searching,setSearching]=useState(false);

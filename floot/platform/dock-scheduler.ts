@@ -1,10 +1,11 @@
+import {currentCompanyId,schedulerSchema,lakeviewCompany} from './company-context';
 import {calendarForSchedule,calendarSettings} from '../production/dock-calendar';
 import {geocodingEnabled} from '../scheduler/helpers/dockGoogle';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import timezone from 'dayjs/plugin/timezone.js';
 import {platformStore} from './store';
-import {LAKEVIEW_ID,PlatformError,requireSameOrigin} from './policy';
+import {PlatformError,requireSameOrigin} from './policy';
 import {schedulerContext} from '../scheduler/helpers/dockRecordDb';
 import {createRecordJobs,translateRecord} from '../scheduler/helpers/dockRecordJobs';
 import {listSchedules,saveSchedule,deleteSchedule,requireOpenSchedule,scheduleId} from '../scheduler/helpers/dockSchedules';
@@ -21,19 +22,21 @@ export async function schedulerBody(r:Request){
  try{const value=JSON.parse(Buffer.concat(chunks).toString());if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new PlatformError(400,'Invalid JSON.');}
 }
 function fail(error:any){const status=Number(error?.status);if(![400,401,403,404,405,409,410,413,415,422,424,503].includes(status)){console.error('Scheduler request failed:',error?.name,error?.code,error?.constraint,error?.column);return json({error:'Scheduler unavailable. Try again.'},503);}return json({error:error.message},status);}
-export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schema='dock_scheduler_lakeview'){
- if(!/^[a-z][a-z0-9_]*$/.test(schema))throw Error('Invalid scheduler schema');
+export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schema?:string){
+ if(schema&&!/^[a-z][a-z0-9_]*$/.test(schema))throw Error('Invalid scheduler schema');
  const platform=platformStore(sql);
- const outlook=process.env.APP_ENV==='production'&&process.env.DOCK_OUTLOOK_ENABLED==='true';
- const access=async(r:Request)=>{let actor;try{actor=await auth(r);}catch{throw new PlatformError(401,'Sign in to Marine Ops.');}if(!Number.isSafeInteger(actor)||actor<=0)throw new PlatformError(401,'Sign in to Marine Ops.');await platform.toolAccess(actor,LAKEVIEW_ID,'dock-scheduler');return actor;};
+
+ const access=async(r:Request)=>{let actor;try{actor=await auth(r);}catch{throw new PlatformError(401,'Sign in to Marine Ops.');}if(!Number.isSafeInteger(actor)||actor<=0)throw new PlatformError(401,'Sign in to Marine Ops.');await platform.toolAccess(actor,currentCompanyId(),'dock-scheduler');return actor;};
  return async(r:Request)=>{try{
+  const company=currentCompanyId(),activeSchema=schema||schedulerSchema();
+  const outlook=company===lakeviewCompany&&process.env.APP_ENV==='production'&&process.env.DOCK_OUTLOOK_ENABLED==='true';
   const actor=await access(r),url=new URL(r.url),path=url.pathname.split('/').at(-1);
   if(r.method!=='GET')requireSameOrigin(r);
   if(path==='events'&&r.method==='GET'){
    let stop:any,timer:ReturnType<typeof setTimeout>,closed=false;
    const stream=new ReadableStream({async start(controller){
     const close=()=>{if(closed)return;closed=true;clearTimeout(timer);stop?.unlisten();try{controller.close();}catch{}};
-    stop=await sql.listen('dock_scheduler_changed',async()=>{try{await access(r);if(!closed)controller.enqueue(new TextEncoder().encode('event: change\ndata: {}\n\n'));}catch{close();}});
+    stop=await sql.listen('dock_scheduler_changed_'+company.replaceAll('-',''),async()=>{try{await access(r);if(!closed)controller.enqueue(new TextEncoder().encode('event: change\ndata: {}\n\n'));}catch{close();}});
     controller.enqueue(new TextEncoder().encode(': connected\n\n'));timer=setTimeout(close,45000);r.signal.addEventListener('abort',close,{once:true});if(closed)stop.unlisten();
    },cancel(){closed=true;clearTimeout(timer);stop?.unlisten();}});
    return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'}});
@@ -45,7 +48,7 @@ export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schem
   if(path==='calendar'&&r.method==='POST'){if(!outlook)throw new PlatformError(403,'Outlook is not configured.');return json({url:'/_api/auth/microsoft_login_authorize?calendar=1&next='+encodeURIComponent('/dockscheduler/add-job?outlook=connected')});}
   let mutated=false;
   const result=await sql.begin(async(tx:any)=>{
-   await tx.unsafe(`SET LOCAL search_path=${schema},public`);
+   await tx.unsafe(`SET LOCAL search_path=${activeSchema},public`);
    return schedulerContext.run(tx,async()=>{
     const jobs=createRecordJobs({database:()=>tx});let data:any;
     const availability=async(schedule:any,date:string,duration:number,ownRequestId?:string)=>{
@@ -64,8 +67,8 @@ export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schem
     }else if(path==='entries'){
      if(r.method==='GET')data=await jobs.getEntry(url.searchParams.get('jobId'));
      else if(action==='edit'){if(input.fields?.customerId){if(typeof input.fields.customerId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(input.fields.customerId))throw new PlatformError(400,'Choose a valid shared customer.');
-      await platformStore(tx).toolAccess(actor,LAKEVIEW_ID,'customers');
-      const [customer]=await tx`select id from customers where id=${input.fields.customerId} and company_id=${LAKEVIEW_ID} and status='active' for share`;
+      await platformStore(tx).toolAccess(actor,currentCompanyId(),'customers');
+      const [customer]=await tx`select id from customers where id=${input.fields.customerId} and company_id=${currentCompanyId()} and status='active' for share`;
       if(!customer)throw new PlatformError(409,'Choose an available shared customer.');
      }data=await jobs.editEntry(input.identity,input.fields,input.requestId);if(outlook&&data.job.outlook){const [raw]=await tx`select data from scheduler_jobs where id=${data.job.jobId}`;await calendarForSchedule({name:'Linked appointment'}).updateJob(data.job,Number(raw.data._MarineOpsDuration)||120);}mutated=true;}
      else if(action==='delete'){if(input.confirmed!==true)throw new PlatformError(400,'Confirm Delete job.');const deletion=await jobs.beginDeletion(input.identity,input.requestId);if(outlook&&!deletion.alreadyDeleted&&deletion.job.outlook)await calendarForSchedule({name:'Linked appointment'}).removeEvent(deletion.job.outlook);data=deletion.alreadyDeleted?{deleted:true,alreadyDeleted:true,jobId:deletion.job.jobId}:await jobs.finishDeletion(deletion.job.jobId,input.requestId);mutated=true;}
@@ -76,8 +79,8 @@ export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schem
       const previous=await jobs.findEntry(source['Submission ID']);
       if(!previous){
        if(entry.customerId){
-        await platformStore(tx).toolAccess(actor,LAKEVIEW_ID,'customers');
-        const [customer]=await tx`select id from customers where id=${entry.customerId} and company_id=${LAKEVIEW_ID} and status='active' for share`;
+        await platformStore(tx).toolAccess(actor,currentCompanyId(),'customers');
+        const [customer]=await tx`select id from customers where id=${entry.customerId} and company_id=${currentCompanyId()} and status='active' for share`;
         if(!customer)throw new PlatformError(409,'The selected customer is no longer available. Choose another customer or enter contact details manually.');
        }
        const available=await availability(schedule,start.format('YYYY-MM-DD'),entry.duration,entry.requestId);if(!available.slots.some(s=>s.start===entry.start))throw new PlatformError(409,'This time is no longer available. Choose another time.');
@@ -99,7 +102,7 @@ export function schedulerHandler(sql:any,auth:(r:Request)=>Promise<number>,schem
     }else if(path==='waterbodies'&&r.method==='GET')data={waterbodies:waterbodies.options};
     else if(path==='records'&&r.method==='GET')data=await jobs.exportRecords();
     else throw new PlatformError(403,'This integration or action is disabled in staging.');
-    if(mutated){await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${LAKEVIEW_ID},'scheduler.changed',${tx.json({path,action:input.action??action??'save'})})`;await tx`select pg_notify('dock_scheduler_changed','changed')`;}
+    if(mutated){await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${currentCompanyId()},'scheduler.changed',${tx.json({path,action:input.action??action??'save'})})`;await tx`select pg_notify(${'dock_scheduler_changed_'+company.replaceAll('-','')},'changed')`;}
     return data;
    });
   });

@@ -1,14 +1,14 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {platformStore} from './store';
-import {LAKEVIEW_ID,PlatformError,requireManager,requireSameOrigin} from './policy';
+import {PlatformError,requireManager,requireSameOrigin} from './policy';
 import {readBody} from './customers';
 const text=z.string().max(5000),decimal=z.string().regex(/^-?\d+(\.\d+)?$/).max(40);
 export const partData=z.object({supplier_code:text.min(1),part_number:text.min(1),description:text.min(1),active:z.boolean(),supplier_name:text,category:text,manufacturer:text,manufacturer_part_number:text,upc:text,bins:z.array(text).length(3),on_hand:decimal,available:decimal,active_price:decimal,retail_price:decimal,sale_price:decimal,replacement_cost:decimal,inventory_value:decimal,reorder_point:decimal,minimum:decimal,maximum:decimal,comments:text}).strict();
 export const partRow=z.object({row:z.number().int().positive(),data:partData,source:z.array(text).length(127)}).strict();
 export const stockChange=z.object({id:z.uuid(),requestId:z.uuid(),version:z.number().int().positive(),kind:z.enum(['receive','adjust']),quantity:z.string().trim().regex(/^[+-]?\d{1,12}(\.\d{1,6})?$/).refine(v=>!/^[+\-0.]+$/.test(v),'Enter a nonzero quantity.'),reason:z.string().trim().min(1).max(1000),reference:z.string().trim().max(200)}).strict().refine(v=>v.kind!=='receive'||!v.quantity.startsWith('-'),'Receiving quantity must be positive.');
 export function partsStore(sql:any){const platform=platformStore(sql);
- async function access(actor:number,company:string,write=false){const a=await platform.toolAccess(actor,company,'parts-inventory');if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Parts Inventory is Lakeview-only.');if(write)requireManager(a);return a;}
+ async function access(actor:number,company:string,write=false){const a=await platform.toolAccess(actor,company,'parts-inventory');if(write)requireManager(a);return a;}
  return {
  async list(actor:number,company:string,q:string,status:string,stock:string,page:number){await access(actor,company);const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
  const where=sql`company_id=${company} and (${status}='all' or active=(${status}='active')) and (${stock}='all' or (${stock}='positive' and (data->>'on_hand')::numeric>0) or (${stock}='zero' and (data->>'on_hand')::numeric=0) or (${stock}='negative' and (data->>'on_hand')::numeric<0)) and (${q}='' or concat_ws(' ',part_number,description,supplier_code,data->>'supplier_name',data->>'category',data->>'manufacturer',data->>'manufacturer_part_number',data->>'upc',data->'bins') ilike ${pattern})`;

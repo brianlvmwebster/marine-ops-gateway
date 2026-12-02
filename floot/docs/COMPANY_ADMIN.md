@@ -38,7 +38,7 @@ Release requires migration 031 after 030, LOGIN_ORIGIN=https://www.marineopstech
 
 ## December 2, 2026 launch
 
-Production revision `marine-ops-production-00016-vud` serves 100% of traffic from verified source `1fd9b30900d4a9c59934e65ec2b6e0256e254ecd`. Previous live revision `marine-ops-production-00013-5vg` is retained for rollback. Both main branches remain unchanged.
+Initial launch revision `marine-ops-production-00016-vud` served 100% of traffic from verified source `1fd9b30900d4a9c59934e65ec2b6e0256e254ecd`. Previous live revision `marine-ops-production-00013-5vg` is retained for rollback. Both main branches remain unchanged.
 
 - Cloud Build `b5bbd640-4afd-49b1-9946-7ce7ec4093a4`: 87 tests passed, zero failed or skipped, including real PostgreSQL provider-policy, revocation, logo, membership isolation and single-use handoff tests. Production build `dfe051ad-8ab2-45bc-ae34-77cd227a1459` passed. Both development repositories' GitHub source builds passed.
 - Migrations 030 and 031 applied in staging and production. Production contains Lakeview Marine with seven copied login entries and MOT Demo Company with zero users. The owner's existing account was explicitly approved, granted and verified as a platform operator; other company roles do not imply platform privileges.
@@ -49,6 +49,19 @@ Production revision `marine-ops-production-00016-vud` serves 100% of traffic fro
 
 ### Final launch verification
 
-Final production revision `marine-ops-production-00018-bob` serves 100% of traffic from source `c0d431644d2dc341177501053ec6536b153fa605`, built successfully by Cloud Build `1b4c3f90-0f60-483c-b374-952f290ee6f8`. This includes the central company chooser's Sign out control. Source build #172 and backup build #105 passed. The prior launch revision remains available for rollback.
+The initial admin launch completed with revision `marine-ops-production-00018-bob`, which served 100% of traffic from source `c0d431644d2dc341177501053ec6536b153fa605`, built successfully by Cloud Build `1b4c3f90-0f60-483c-b374-952f290ee6f8`. This includes the central company chooser's Sign out control. Source build #172 and backup build #105 passed. The prior launch revision remains available for rollback.
 
 All initial public hosts, including `mot-demo.marineopstech.net`, passed normal HTTPS validation. Final preview checks passed for database readiness, provider callbacks/scopes, host-only cookies, anonymous access denial, destination handoff and unknown-host rejection. Live central sign-out returned to the Microsoft/Google login page; a fresh approved Microsoft sign-in returned to the chooser and successfully opened the operator administration console. Demo still has no users, and existing Lakeview-only app restrictions remain enforced.
+
+
+## Company-isolated app rollout
+
+Migration 032 makes Customers, Parts Inventory, Service Desk, Dock Builder, Dock Crew Scheduler, Mapping and Layout Utility available to the two initial companies. MOT Demo entitlements start disabled and remain operator-controlled; no Lakeview customers, jobs, parts, quotes, maps, layouts, users or integration credentials are copied.
+
+The production router resolves the company from its registered host and supplies an asynchronous request context. Business database clients use separate pools with immutable company startup settings; pooled connections never switch tenant settings between requests. PostgreSQL row-level policies enforce reads and writes even for legacy unqualified Service Desk queries. Composite foreign keys reject cross-company job links. Existing Lakeview rows are assigned to Lakeview; preferences, gateway configuration, private upload metadata and import state are isolated too. Authentication, approved email/provider policy, company membership and operator administration remain global control-plane records. The main sign-in and operator hosts have no business-data context.
+
+The scheduler uses separate schemas and notification channels for Lakeview and Demo, with row policies additionally binding each schema to its company. Demo starts with an empty local crew schedule and cannot use Lakeview Outlook credentials. Other newly created companies need a scheduler schema provisioned before enabling that app. The hosted Layout Utility has no server-side saved-layout database: its browser-local library is separated by company origin and user. Existing Lakeview gateway approval and Service Admin roles retain their separate requirements. Demo company owners/admins manage only their own app workspace.
+
+Run `scripts/migrate-company-apps.ts` on staging before production, using the existing privileged migration identity. The production runtime must remain a non-superuser without BYPASSRLS. The migration preserves aggregate business record counts. The prior Lakeview-only revision can still read its records through the migration's unset-context compatibility default; the new runtime always sends an explicit tenant or a non-company sentinel. Do not remove row policies or copy Lakeview data to demonstrate the new apps.
+
+Verification: Cloud Build `1f6a9987-5072-477c-9862-17dffa65997f` passed all 89 database/backend tests with zero failures or skips, including the new two-company adversarial test with a non-superuser runtime role. The release image is built from that same source only after the checks pass. Production preflight confirmed the existing runtime role has neither superuser nor BYPASSRLS privileges.

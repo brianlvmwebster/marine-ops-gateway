@@ -1,10 +1,10 @@
 import {z} from 'zod';
 import {platformStore} from './store';
-import {LAKEVIEW_ID,PlatformError,requireManager,requireSameOrigin} from './policy';
+import {PlatformError,requireManager,requireSameOrigin} from './policy';
 import {readBody} from './customers';
 export const jobPartChange=z.object({jobId:z.uuid(),partId:z.uuid(),version:z.number().int().nonnegative(),requestId:z.uuid(),quantity:z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/),reason:z.string().trim().min(1).max(1000)}).strict();
 export function jobPartsStore(sql:any){const platform=platformStore(sql);
- async function access(actor:number,company:string,write=false){if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Service Desk is Lakeview-only.');await platform.toolAccess(actor,company,'service-desk');const a=await platform.toolAccess(actor,company,'parts-inventory');if(write)requireManager(a);return a;}
+ async function access(actor:number,company:string,write=false){await platform.toolAccess(actor,company,'service-desk');const a=await platform.toolAccess(actor,company,'parts-inventory');if(write)requireManager(a);return a;}
  return {
  async list(actor:number,company:string,jobId:string){const a=await access(actor,company);const [job]=await sql`select id,data,job_number from service_jobs where id=${jobId}`;if(!job)throw new PlatformError(404,'Job not found.');const rows=await sql`select p.part_id,p.quantity::text,p.snapshot,p.version,(p.quantity*(p.snapshot->>'active_price')::numeric)::text as extended_price,i.data->>'on_hand' as on_hand,i.data->>'available' as available from service_job_parts p join inventory_parts i on i.id=p.part_id and i.company_id=p.company_id where p.company_id=${company} and p.job_id=${jobId} order by p.snapshot->>'part_number',p.part_id`;
  return {rows,canManage:['owner','admin'].includes(a.role)&&!job.data.adminReview,jobNumber:job.job_number,status:job.data.status};},

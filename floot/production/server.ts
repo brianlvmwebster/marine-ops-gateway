@@ -1,3 +1,4 @@
+import {withCompany,currentCompanyId,lakeviewCompany} from '../platform/company-context';
 import {companyRouting,companyForHost} from './company-routing';
 import {LOGIN_ORIGIN,ADMIN_ORIGIN} from '../platform/company-address';
 import {layoutPlannerProxy,plannerIdentityToken} from './layout-planner-proxy.mjs';
@@ -41,7 +42,7 @@ const app=new Hono();
 if(process.env.LAYOUT_PLANNER_URL){
  const planner=layoutPlannerProxy({upstream:process.env.LAYOUT_PLANNER_URL,identityToken:plannerIdentityToken,authorize:async request=>{
   const access=await nativeGatewayAccess(request);
-  await platformStore(platformDatabase()).toolAccess(access.authUserId,'00000000-0000-4000-8000-000000000001','layouts');
+  await platformStore(platformDatabase()).toolAccess(access.authUserId,currentCompanyId(),'layouts');
   return access.authUserId;
  }});
  app.all('/layout-planner',c=>planner(c.req.raw));
@@ -94,6 +95,7 @@ const library=dockLibrary(platformDatabase(),async r=>(await nativeGatewayAccess
 app.all('/_api/dock-library',c=>library(c.req.raw));app.all('/_api/dock-library/*',c=>library(c.req.raw));
 const companyAdmin=companyAdminHandler(companyAdminStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 app.all('/_api/company-admin/*',c=>companyAdmin(c.req.raw));
+app.get('/_api/platform/current-company',async c=>{await companySession(c.req.raw);const [company]=await platformDatabase()`select id,name,logo_version,(logo is not null) as has_logo from platform_companies where id=${currentCompanyId()}`;return c.json({companyId:company.id,company});});
 const platform=platformHandler(platformStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 app.all('/_api/platform',c=>platform(c.req.raw));app.all('/_api/platform/*',c=>platform(c.req.raw));
 app.get('/_api/auth/session',async c=>(await import('../endpoints/auth/session_GET.ts')).handle(c.req.raw));
@@ -132,6 +134,7 @@ const server=serve({fetch:async request=>{
  const incoming=request.headers.get('x-forwarded-host')||url.host;
  if(incoming.endsWith('.marineopstech.net')&&incoming!=='www.marineopstech.net'){try{const company=await companyForHost(platformDatabase(),'https://'+incoming);if(!company)return new Response('Unknown company address',{status:404});origin='https://'+incoming;}catch{return new Response('Unknown company address',{status:404});}}
  if(origin)request=new Request(new URL(url.pathname+url.search,origin),request);
- return app.fetch(request);
+ const company=origin===process.env.PUBLIC_ORIGIN?{id:lakeviewCompany}:await companyForHost(platformDatabase(),origin);
+ return withCompany(company?.id||null,()=>app.fetch(request));
 },hostname:'0.0.0.0',port:Number(process.env.PORT||8080)});
 process.on('SIGTERM',()=>server.close(()=>process.exit(0)));

@@ -20,6 +20,7 @@ COPY --from=build --chown=node:node /app/migrations ./migrations
 COPY --from=build --chown=node:node /app/scripts/migrate-layouts.ts ./scripts/migrate-layouts.ts
 COPY --from=build --chown=node:node /app/scripts/migrate-repair-statuses.ts ./scripts/migrate-repair-statuses.ts
 COPY --from=build --chown=node:node /app/scripts/migrate-company-admin.ts ./scripts/migrate-company-admin.ts
+COPY --from=build --chown=node:node /app/scripts/migrate-company-apps.ts ./scripts/migrate-company-apps.ts
 COPY --from=build --chown=node:node /app/scheduler ./scheduler
 COPY --from=build --chown=node:node /app/production ./production
 USER node

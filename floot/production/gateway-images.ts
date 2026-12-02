@@ -1,3 +1,4 @@
+import {currentCompanyId} from '../platform/company-context';
 import {randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import superjson from 'superjson';
@@ -17,7 +18,7 @@ export function gatewayImages(sql:any,objects:PrivateObjects){return async(reque
  }
  const access=await nativeGatewayAdmin(request);
  if(path==='/_api/gateway/image_upload'&&request.method==='POST'){
-  const p=uploadInput.parse(superjson.parse(await limitedGatewayBody(request,2048)));const id=randomUUID(),filename='gateway/images/'+id;
+  const p=uploadInput.parse(superjson.parse(await limitedGatewayBody(request,2048)));const id=randomUUID(),filename='companies/'+currentCompanyId()+'/gateway/images/'+id;
   await sql`insert into native_gateway_assets(id,filename,temporary_filename,content_type,expected_size,owner_user_id) values(${id},${filename},${filename},${p.contentType},${p.sizeBytes},${access.userId})`;
   return gatewayJson({id,presignedUrl:'/_api/gateway/image_bytes?id='+id,headers:{'Content-Type':p.contentType}});
  }

@@ -2,6 +2,7 @@ import {scheduleSummary} from '../helpers/jobSchedule';
 import {printAddressLines} from '../helpers/printAddressLines';
 import {serviceBase} from '../helpers/serviceRuntime';
 import {checklistPrintScale} from '../helpers/checklistPrintFit';
+import {clientCompanyId} from '../helpers/clientCompany';
 import React,{useEffect,useState,useRef,useCallback} from 'react';import {useParams,useSearchParams,Link} from 'react-router-dom';import {Button} from '../components/Button';import {api} from '../helpers/api';import type {Job} from '../helpers/jobModel';import {Anchor,Printer,ArrowLeft} from 'lucide-react';import {Helmet} from 'react-helmet';import s from './jobs.$jobId.print.module.css';
 type PrintedPart={part_id:string;quantity:string;snapshot:{part_number:string;description:string;supplier_code:string}};
 export default function PrintJob(){const {jobId}=useParams();const [params]=useSearchParams();const checklist=params.get('mode')==='checklist';const [job,setJob]=useState<Job|null>(null),[parts,setParts]=useState<PrintedPart[]>([]),[error,setError]=useState('');
@@ -10,7 +11,7 @@ useEffect(()=>{let cancelled=false;setJob(null);setParts([]);setError('');
  async function load(){
   const r=await api<{jobs:Job[]}>('jobs');const j=r.jobs.find(j=>j.id===jobId);if(!j)throw new Error('Job not found');
   let lines:PrintedPart[]=[];
-  if(showParts){const response=await fetch('/_api/job-parts?companyId=00000000-0000-4000-8000-000000000001&jobId='+encodeURIComponent(j.id),{cache:'no-store'});if(!response.ok)throw new Error('Unable to load job parts. Reload this page before printing.');const result=await response.json();if(!Array.isArray(result.rows))throw new Error('Unable to load job parts. Reload this page before printing.');lines=result.rows.filter((line:PrintedPart)=>Number(line.quantity)>0);}
+  if(showParts){const response=await fetch('/_api/job-parts?companyId='+await clientCompanyId()+'&jobId='+encodeURIComponent(j.id),{cache:'no-store'});if(!response.ok)throw new Error('Unable to load job parts. Reload this page before printing.');const result=await response.json();if(!Array.isArray(result.rows))throw new Error('Unable to load job parts. Reload this page before printing.');lines=result.rows.filter((line:PrintedPart)=>Number(line.quantity)>0);}
   if(!cancelled){setParts(lines);setJob(j);}
  }
  void load().catch(e=>{if(!cancelled)setError(e.message);});return()=>{cancelled=true;};

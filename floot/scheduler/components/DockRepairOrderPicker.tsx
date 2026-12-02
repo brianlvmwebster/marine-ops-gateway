@@ -1,7 +1,7 @@
 import {isDockWorkOrder} from '../helpers/dockRepairOrder';
 import React, {useEffect, useState} from 'react';
 import {Button, NativeSelect, Stack, Text} from '@mantine/core';
-import {LAKEVIEW_ID} from '../../platform/policy';
+import {clientCompanyId} from '../../helpers/clientCompany';
 
 export function DockRepairOrderPicker({customerId,disabled,onSelect}:{customerId?:string|null;disabled:boolean;onSelect:(number:string)=>void}){
  const [state,setState]=useState<{customerId:string;rows:any[];error:string;loading:boolean}|null>(null);
@@ -14,7 +14,7 @@ export function DockRepairOrderPicker({customerId,disabled,onSelect}:{customerId
   setState({customerId,rows:[],error:'',loading:true});
   void (async()=>{
    try{
-    const response=await fetch('/_api/customers/detail?'+new URLSearchParams({companyId:LAKEVIEW_ID,id:customerId}),{signal:controller.signal,cache:'no-store'});
+    const response=await fetch('/_api/customers/detail?'+new URLSearchParams({companyId:await clientCompanyId(),id:customerId}),{signal:controller.signal,cache:'no-store'});
     if(!response.ok)throw new Error('Customer ROs could not be loaded. Check your Customers and Service Desk access.');
     const result=await response.json();
     if(!controller.signal.aborted)setState({customerId,rows:result.jobs||[],error:'',loading:false});

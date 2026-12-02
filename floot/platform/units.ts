@@ -3,7 +3,7 @@ import {normalizeJobStage} from '../helpers/jobStage';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {platformStore} from './store';
-import {LAKEVIEW_ID,PlatformError,requireManager,requireSameOrigin} from './policy';
+import {PlatformError,requireManager,requireSameOrigin} from './policy';
 import {readBody} from './customers';
 const text=z.string().trim().max(500),uuid=z.uuid();
 export const unitFields=z.object({make:text,model:text,vin:text,length:text,name:text,year:text,unit_type:text,notes:z.string().max(5000),status:z.enum(['active','archived']),reviewed:z.boolean()}).strict().refine(v=>!!(v.make||v.model||v.vin||v.name),'Enter a unit description.');
@@ -22,7 +22,7 @@ export function unitsStore(sql:any){const platform=platformStore(sql);
   let observations=[];
   try {
     await platform.toolAccess(actor,company,'service-desk');
-    if(company===LAKEVIEW_ID)observations=await sql`select o.customer_id,${name} as customer_name,
+    observations=await sql`select o.customer_id,${name} as customer_name,
       min(o.observed_on)::text as first_order,max(o.observed_on)::text as last_order,count(*)::int as order_count
       from unit_customer_order_observations o join customers c on c.id=o.customer_id and c.company_id=o.company_id
       where o.company_id=${company} and o.unit_id=${id}
@@ -30,21 +30,21 @@ export function unitsStore(sql:any){const platform=platformStore(sql);
   } catch(e) { if(!(e instanceof PlatformError))throw e; }
   return {assignments,observations};
  },
- async serviceJob(actor:number,company:string,id:string,jobId:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Service Desk is Lakeview-only.');
+ async serviceJob(actor:number,company:string,id:string,jobId:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');
  const [j]=await sql`select j.* from customer_unit_service_jobs l join customer_units u on u.id=l.unit_id and u.company_id=l.company_id join service_jobs j on j.id=l.job_id where l.company_id=${company} and l.unit_id=${id} and l.job_id=${jobId}`;
  if(!j)throw new PlatformError(404,'Linked service job not found.');
  return {job:{id:j.id,jobNumber:String(j.job_number),version:j.version,data:normalizeJobStage(jobModel.parse(j.data)),calendarEligible:j.calendar_eligible,eventId:j.event_id,syncedVersion:j.synced_version,syncError:j.sync_error,remoteEtag:j.remote_etag,updatedAt:j.updated_at}};},
- async jobContext(actor:number,company:string,id:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Service Desk is Lakeview-only.');
+ async jobContext(actor:number,company:string,id:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');
  const [unit]=await sql`select * from customer_units where company_id=${company} and id=${id}`;if(!unit)throw new PlatformError(404,'Unit not found.');
  if(unit.status!=='active')throw new PlatformError(409,'This unit is archived. Make it available before creating a job.');
  if(!unit.customer_id)throw new PlatformError(409,'Assign a customer and save the unit before creating a job.');
  const [customer]=await sql`select id,first_name,last_name,company_name,email,mobile_phone,home_phone,work_phone,source_number,status from customers where company_id=${company} and id=${unit.customer_id}`;
  if(!customer||customer.status!=='active')throw new PlatformError(409,'The assigned customer is unavailable. Update the customer assignment before creating a job.');return {customer,unit};},
- async history(actor:number,company:string,id:string,page:number){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Service Desk is Lakeview-only.');
+ async history(actor:number,company:string,id:string,page:number){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');
  const [unit]=await sql`select id from customer_units where company_id=${company} and id=${id}`;if(!unit)throw new PlatformError(404,'Unit not found.');
  const rows=await sql`select j.id,j.job_number,j.repair_order_promised_at as promised_at,j.data->>'serviceDate' as service_date,j.data->>'status' as status,j.data->'services' as services from customer_unit_service_jobs l join service_jobs j on j.id=l.job_id where l.company_id=${company} and l.unit_id=${id} order by j.repair_order_promised_at desc nulls last,nullif(j.data->>'serviceDate','') desc nulls last,j.job_number desc,j.id limit 50 offset ${page*50}`;
  const [count]=await sql`select count(*)::integer as total from customer_unit_service_jobs where company_id=${company} and unit_id=${id}`;return {rows,total:count.total};},
- async job(actor:number,company:string,jobId:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');if(company!==LAKEVIEW_ID)throw new PlatformError(403,'Service Desk is Lakeview-only.');const [unit]=await sql`select u.* from customer_units u join customer_unit_service_jobs l on l.unit_id=u.id and l.company_id=u.company_id where l.company_id=${company} and l.job_id=${jobId}`;return {unit:unit||null};},
+ async job(actor:number,company:string,jobId:string){await access(actor,company);await platform.toolAccess(actor,company,'service-desk');const [unit]=await sql`select u.* from customer_units u join customer_unit_service_jobs l on l.unit_id=u.id and l.company_id=u.company_id where l.company_id=${company} and l.job_id=${jobId}`;return {unit:unit||null};},
  async list(actor:number,company:string,q:string,filter:string,page:number,customerId:string|null){const a=await access(actor,company);const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
  const where=sql`u.company_id=${company} and (${customerId}::uuid is null or u.customer_id=${customerId}::uuid) and (${filter}='all' or (${filter}='active' and u.status='active') or (${filter}='archived' and u.status='archived') or (${filter}='review' and (u.customer_id is null or (not u.reviewed and u.review_flags<>'[]'::jsonb)))) and concat_ws(' ',u.name,u.make,u.model,u.vin,u.source_customer_number,c.first_name,c.last_name,nullif(c.company_name,'')) ilike ${pattern}`;
  const rows=await sql`select u.*,concat_ws(' · ',nullif(trim(concat_ws(' ',c.first_name,c.last_name)),''),nullif(c.company_name,'')) as customer_name from customer_units u left join customers c on c.id=u.customer_id and c.company_id=u.company_id where ${where} order by u.created_at desc,u.id limit 50 offset ${page*50}`;
