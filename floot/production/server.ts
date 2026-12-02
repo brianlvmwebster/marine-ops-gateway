@@ -1,3 +1,4 @@
+import {layoutPlannerProxy,plannerIdentityToken} from './layout-planner-proxy.mjs';
 import {layoutsHandler,layoutsStore} from '../platform/layouts';
 import {saveDockOutlookToken} from './dock-outlook-token';
 import {productionObjects} from './storage';
@@ -30,6 +31,17 @@ import {nativeGatewayAccess} from '../helpers/nativeGatewayAccess';
 productionOnly();
 if(!process.env.JWT_SECRET || process.env.JWT_SECRET.length<32)throw new Error('Session secret required');
 const app=new Hono();
+// The planner is isolated in its own Google project; every asset requires company/tool access.
+if(process.env.LAYOUT_PLANNER_URL){
+ const planner=layoutPlannerProxy({upstream:process.env.LAYOUT_PLANNER_URL,identityToken:plannerIdentityToken,authorize:async request=>{
+  const access=await nativeGatewayAccess(request);
+  await platformStore(platformDatabase()).toolAccess(access.authUserId,'00000000-0000-4000-8000-000000000001','layouts');
+  return access.authUserId;
+ }});
+ app.all('/layout-planner',c=>planner(c.req.raw));
+ app.all('/layout-planner/*',c=>planner(c.req.raw));
+}
+
 // Keep same-origin form POST origins intact for CSRF checks; no-referrer makes them null.
 app.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');c.header('X-Content-Type-Options','nosniff');c.header('Referrer-Policy','same-origin');c.header('X-Frame-Options',['/_api/dock_builder/asset','/scheduler.html'].includes(c.req.path)?'SAMEORIGIN':'DENY');});
 app.get('/health',c=>c.json({status:'ok',environment:'production',calendarSync:false}));

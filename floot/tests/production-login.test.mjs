@@ -72,3 +72,7 @@ test('calendar reconnect returns only to the allowlisted form route',async()=>{
  const bad=await flow({calendar:true,next:'/dockscheduler/add-job?outlook=connected&next=https://evil.invalid'});
  assert.equal((await bad.auth.callback(new Request(bad.callback,{headers:{cookie:bad.cookie}}))).headers.get('location'),'/');
 });
+
+test('Microsoft login returns to the exact planner route and rejects lookalike paths',async()=>{
+ for(const [next,expected] of [['/layout-planner/','/layout-planner/'],['/layout-planner','/layout-planner'],['/layout-planner/evil','/'],['/layout-planner.evil','/']]){const f=await flow({next});const r=await f.auth.callback(new Request(f.callback,{headers:{cookie:f.cookie}}));assert.equal(r.status,303);assert.equal(r.headers.get('location'),expected);}
+});
