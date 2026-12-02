@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import {subdomainSchema} from './company-address';
+const profileSchema=z.object({name:z.string().trim().min(1).max(120),subdomain:subdomainSchema,version:z.number().int().positive()}).strict();
 import sharp from 'sharp';
 import {PlatformError,requireSameOrigin} from './policy.ts';
 const idSchema=z.uuid();
@@ -7,6 +9,13 @@ async function bytes(r:Request,max:number){const reader=r.body?.getReader();if(!
 export function companyAdminStore(db:any){
  async function operator(tx:any,actor:number){if(!(await tx`select user_id from platform_operators where user_id=${actor}`).length)throw new PlatformError(403,'Platform operator access required.');}
  return {
+  async profile(actor:number,company:string,input:z.infer<typeof profileSchema>){const v=profileSchema.parse(input);return db.begin(async(tx:any)=>{
+   await operator(tx,actor);await tx`select pg_advisory_xact_lock(hashtextextended(${v.subdomain},1))`;
+   if((await tx`select id from platform_companies where subdomain=${v.subdomain} and id<>${company}`).length)throw new PlatformError(409,'That subdomain is already assigned.');
+   const rows=await tx`update platform_companies set name=${v.name},subdomain=${v.subdomain},version=version+1 where id=${company} and version=${v.version} returning id,name,subdomain,version`;
+   if(!rows.length)throw new PlatformError(409,'Company changed. Refresh before saving.');
+   await tx`insert into platform_audit(actor_user_id,company_id,action,detail) values(${actor},${company},'company.address_updated',${tx.json({subdomain:v.subdomain})})`;return rows[0];
+  });},
   async policy(actor:number,email:string){await operator(db,actor);const rows=await db`select p.microsoft,p.google,p.version from platform_login_policy p join users u on u.id=p.user_id where lower(u.email)=${email}`;if(rows.length>1)throw new PlatformError(409,'Ambiguous login email.');return rows[0]||{microsoft:true,google:false,version:0};},
   async members(actor:number,company:string){await operator(db,actor);return db`select m.*,u.email,p.microsoft,p.google,p.version as policy_version from platform_memberships m join users u on u.id=m.user_id join platform_login_policy p on p.user_id=u.id where m.company_id=${company} order by u.email`;},
   async member(actor:number,company:string,input:z.infer<typeof memberSchema>){const v=memberSchema.parse(input);return db.begin(async(tx:any)=>{
@@ -51,6 +60,7 @@ export function companyAdminHandler(store:ReturnType<typeof companyAdminStore>,a
  if(r.method==='GET'&&u.pathname==='/_api/company-admin/members')return Response.json(await store.members(actor,company));
  if(r.method==='GET'&&u.pathname==='/_api/company-admin/logo')return new Response(new Uint8Array(await store.logo(actor,company)),{headers:{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  if(r.method==='POST'){requireSameOrigin(r);
+  if(u.pathname==='/_api/company-admin/profile'){if(!r.headers.get('content-type')?.startsWith('application/json'))throw new PlatformError(415,'JSON required.');return Response.json(await store.profile(actor,company,profileSchema.parse(JSON.parse((await bytes(r,8192)).toString()))));}
   if(u.pathname==='/_api/company-admin/member'){if(!r.headers.get('content-type')?.startsWith('application/json'))throw new PlatformError(415,'JSON required.');return Response.json(await store.member(actor,company,memberSchema.parse(JSON.parse((await bytes(r,8192)).toString()))));}
   if(u.pathname==='/_api/company-admin/logo')return Response.json(await store.saveLogo(actor,company,z.coerce.number().int().nonnegative().parse(u.searchParams.get('version')),await bytes(r,2097152)));
  }

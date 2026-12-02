@@ -64,6 +64,7 @@ export function platformStore(sql: any) {
         const rows = await tx`insert into platform_companies(id,slug,name) values(${id},${input.slug},${input.name})
           on conflict(slug) do nothing returning *`;
         if (!rows.length) throw new PlatformError(409, 'That company address is already in use.');
+        if((await tx`select 1 from information_schema.columns where table_schema=current_schema() and table_name='platform_companies' and column_name='subdomain'`).length)await tx`update platform_companies set subdomain=${input.slug} where id=${id}`;
         await audit(tx, actor, id, 'company.created', {slug:input.slug});
         return rows[0];
       });

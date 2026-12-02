@@ -1,11 +1,12 @@
 import {z} from 'zod';
+import {subdomainSchema} from './company-address';
 import {PlatformError, requireSameOrigin} from './policy.ts';
 import type {platformStore} from './store.ts';
 type Store = ReturnType<typeof platformStore>;
 const companyId = z.uuid();
 const member = z.object({email:z.email().max(254).transform(s=>s.toLowerCase()),role:z.enum(['owner','admin','member']),status:z.enum(['active','suspended']),version:z.number().int().nonnegative()}).strict();
 const entitlement = z.object({toolKey:z.string().min(1).max(80),status:z.enum(['enabled','disabled']),version:z.number().int().nonnegative()}).strict();
-const company = z.object({slug:z.string().min(1).max(60).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),name:z.string().trim().min(1).max(120)}).strict();
+const company = z.object({slug:subdomainSchema,name:z.string().trim().min(1).max(120)}).strict();
 const json = (data: unknown,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function body(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new PlatformError(415,'JSON is required.');

@@ -1,3 +1,5 @@
+import {companyRouting,companyForHost} from './company-routing';
+import {LOGIN_ORIGIN,ADMIN_ORIGIN} from '../platform/company-address';
 import {layoutPlannerProxy,plannerIdentityToken} from './layout-planner-proxy.mjs';
 import {layoutsHandler,layoutsStore} from '../platform/layouts';
 import {saveDockOutlookToken} from './dock-outlook-token';
@@ -54,8 +56,10 @@ app.get('/maps',c=>c.redirect('/mapping'+new URL(c.req.url).search,308));
 const logins=new Map([process.env.PUBLIC_ORIGIN!,process.env.VERIFICATION_ORIGIN,process.env.ADMIN_ORIGIN].filter((x):x is string=>!!x).map(origin=>[origin,microsoftLogin({tenantId:lakeviewTenant,origin,cookieName:'__session',clientId:process.env.MICROSOFT_CLIENT_ID!,sessionSecret:process.env.JWT_SECRET!,privateKey:process.env.MICROSOFT_PRIVATE_KEY!,certificateThumbprint:process.env.MICROSOFT_CERTIFICATE_THUMBPRINT!},{store:loginStore(platformDatabase()),setSession:setServerSession,saveDockOutlookToken})]));
 app.get('/_api/auth/microsoft_login_authorize',async c=>{if(new URL(c.req.url).searchParams.get('calendar')==='1'){const actor=(await nativeGatewayAccess(c.req.raw)).authUserId;await platformStore(platformDatabase()).toolAccess(actor,'00000000-0000-4000-8000-000000000001','dock-scheduler');}return logins.get(new URL(c.req.url).origin)!.authorize(c.req.raw);});
 app.get('/_api/auth/microsoft_login_callback',c=>logins.get(new URL(c.req.url).origin)!.callback(c.req.raw));
+const routing=companyRouting(platformDatabase(),companySession,setServerSession,process.env.JWT_SECRET!);
+for(const path of ['company-entry','company-transfer','company-transfer-callback'])app.get('/_api/auth/'+path,c=>routing(c.req.raw));
 const companyLogins=new Map<string,ReturnType<typeof companyLogin>>();
-for(const origin of [process.env.PUBLIC_ORIGIN,process.env.VERIFICATION_ORIGIN,process.env.ADMIN_ORIGIN].filter((v):v is string=>!!v)){for(const provider of ['microsoft','google']){const prefix=provider==='microsoft'?'COMPANY_MICROSOFT':'GOOGLE_LOGIN';if(process.env[prefix+'_CLIENT_ID']&&process.env[prefix+'_CLIENT_SECRET'])companyLogins.set(origin+':'+provider,companyLogin({provider,origin,clientId:process.env[prefix+'_CLIENT_ID'],clientSecret:process.env[prefix+'_CLIENT_SECRET'],sessionSecret:process.env.JWT_SECRET},{store:companyLoginStore(platformDatabase()),setSession:setServerSession}));}}
+for(const origin of [process.env.PUBLIC_ORIGIN,process.env.VERIFICATION_ORIGIN,process.env.ADMIN_ORIGIN,process.env.LOGIN_ORIGIN].filter((v):v is string=>!!v)){for(const provider of ['microsoft','google']){const prefix=provider==='microsoft'?'COMPANY_MICROSOFT':'GOOGLE_LOGIN';if(process.env[prefix+'_CLIENT_ID']&&process.env[prefix+'_CLIENT_SECRET'])companyLogins.set(origin+':'+provider,companyLogin({provider,origin,clientId:process.env[prefix+'_CLIENT_ID'],clientSecret:process.env[prefix+'_CLIENT_SECRET'],sessionSecret:process.env.JWT_SECRET},{store:companyLoginStore(platformDatabase()),setSession:setServerSession}));}}
 app.get('/_api/auth/company-providers',c=>c.json({microsoft:companyLogins.has(new URL(c.req.url).origin+':microsoft'),google:companyLogins.has(new URL(c.req.url).origin+':google')}));
 for(const provider of ['microsoft','google'])for(const action of ['authorize','callback'] as const)app.get('/_api/auth/company_'+provider+'_'+action,c=>{const login=companyLogins.get(new URL(c.req.url).origin+':'+provider);return login?login[action](c.req.raw):c.json({error:'This sign-in provider has not been configured.'},503);});
 const scheduler=schedulerHandler(platformDatabase(),async request=>(await nativeGatewayAccess(request)).authUserId);
@@ -122,9 +126,11 @@ app.onError((error,c)=>{console.error('Request failed:',error.name);return c.jso
 // Cloud Run terminates TLS before Node. Use the configured public origin for CSRF checks,
 // forwarded hosts can only select the exact deployment-owned verification origin.
 // Every other value falls back to the configured canonical origin; proto is ignored.
-const server=serve({fetch:request=>{
+const server=serve({fetch:async request=>{
  const url=new URL(request.url);
- const origin=productionRequestOrigin(request);
+ let origin=productionRequestOrigin(request);
+ const incoming=request.headers.get('x-forwarded-host')||url.host;
+ if(incoming.endsWith('.marineopstech.net')&&incoming!=='www.marineopstech.net'){try{const company=await companyForHost(platformDatabase(),'https://'+incoming);if(!company)return new Response('Unknown company address',{status:404});origin='https://'+incoming;}catch{return new Response('Unknown company address',{status:404});}}
  if(origin)request=new Request(new URL(url.pathname+url.search,origin),request);
  return app.fetch(request);
 },hostname:'0.0.0.0',port:Number(process.env.PORT||8080)});

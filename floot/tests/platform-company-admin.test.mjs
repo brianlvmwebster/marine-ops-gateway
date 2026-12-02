@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import sharp from 'sharp';
 import {companyAdminStore,companyAdminHandler} from '../platform/admin.ts';
+import {companyTransferStore,companyRouting,companyHostAccess} from '../production/company-routing.ts';
+import {subdomainSchema} from '../platform/company-address.ts';
 import {companyLoginStore,checkCompanySession} from '../production/company-login-store.ts';
 import {PlatformError,LAKEVIEW_ID} from '../platform/policy.ts';
 const demo='00000000-0000-4000-8000-000000000002';
@@ -27,7 +29,7 @@ test('company provisioning, copied identities, provider restrictions, logo, revo
   await db`insert into native_gateway_members values('owner@example.invalid',${owner.id},'admin',true,'legacy-owner'),('pending@example.invalid',null,'user',true,null)`;
   const subject='5b007bab-2109-468d-ac89-c12281d41515:22222222-2222-4222-8222-222222222222';
   await db`insert into oauth_accounts values('microsoft',${subject},${owner.id})`;
-  for(const name of ['007-platform-foundation','030-company-admin','030-company-admin']){const c=await db.reserve();try{await c.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));}finally{c.release();}}
+  for(const name of ['007-platform-foundation','030-company-admin','030-company-admin','031-company-subdomains']){const c=await db.reserve();try{await c.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));}finally{c.release();}}
   assert.equal((await db`select * from platform_companies`).length,2);assert.equal((await db`select * from platform_memberships where company_id=${demo}`).length,0);
   assert.equal((await db`select * from platform_memberships where company_id=${LAKEVIEW_ID}`).length,2);
   await db`insert into platform_operators(user_id) values(${owner.id})`;
@@ -40,6 +42,28 @@ test('company provisioning, copied identities, provider restrictions, logo, revo
   assert.equal(await login.session('google','different-subject',v.email),null);
   assert.equal(await login.session('google','unapproved','stranger@example.invalid'),null);
   await checkCompanySession(db,session.id,member.user_id);
+  const routing=companyTransferStore(db),target='https://mot-demo.marineopstech.net',state='s'.repeat(43);
+  const code=await routing.issue(session,member.user_id,target,state);
+  await assert.rejects(routing.redeem(code,state,'https://lakeviewwebster.marineopstech.net'),{status:401});
+  await assert.rejects(routing.redeem(code,'wrong',target),{status:401});
+  const transferred=await routing.redeem(code,state,target);assert.ok(transferred.id);assert.notEqual(transferred.id,session.id);
+  await assert.rejects(routing.redeem(code,state,target),{status:401});
+  await assert.rejects(routing.issue(session,member.user_id,'https://admin.marineopstech.com',state),{status:403});
+  await assert.rejects(routing.issue(session,member.user_id,'https://evil.invalid',state),{status:403});
+  await assert.rejects(companyHostAccess(db,new Request(target+'/_api/customers?companyId='+LAKEVIEW_ID),member.user_id),{status:403});
+  const transferHandler=companyRouting(db,async()=>({session,user:{id:member.user_id}}),async(r,s)=>r.headers.set('Set-Cookie','local-session='+s.id),'test-secret-that-is-long-enough');
+  const start=await transferHandler(new Request(target+'/_api/auth/company-entry'));
+  const issued=await transferHandler(new Request(start.headers.get('location')));
+  const callback=issued.headers.get('location');assert.ok(callback.startsWith(target+'/'));
+  assert.equal((await transferHandler(new Request(callback))).status,401);
+  const completed=await transferHandler(new Request(callback,{headers:{cookie:start.headers.get('set-cookie').split(';')[0]}}));assert.equal(completed.status,303);assert.equal(completed.headers.get('location'),'/');
+  const expired=await routing.issue(session,member.user_id,target,state);await db`update platform_login_transfers set expires_at=now()-interval '1 second'`;await assert.rejects(routing.redeem(expired,state,target),{status:401});
+  assert.equal(subdomainSchema.safeParse('www').success,false);assert.equal(subdomainSchema.safeParse('evil.example').success,false);
+  const [profile]=await db`select version from platform_companies where id=${demo}`;
+  await assert.rejects(store.profile(999,demo,{name:'Demo',subdomain:'demo-new',version:profile.version}),{status:403});
+  await assert.rejects(store.profile(owner.id,demo,{name:'Demo',subdomain:'lakeviewwebster',version:profile.version}),{status:409});
+  await store.profile(owner.id,demo,{name:'MOT Demo Company',subdomain:'mot-demo',version:profile.version});
+
   await assert.rejects(store.member(owner.id,demo,{...v,version:member.version,policyVersion:member.policy_version,status:'suspended'}),{status:409});
   await assert.rejects(store.member(owner.id,demo,v),{status:409});
   await store.member(owner.id,demo,{...v,version:member.version,policyVersion:member.policy_version,microsoft:true});

@@ -3,7 +3,7 @@ import React, {useEffect, useState} from 'react';
 import {isGatewayOnlyTool} from '../helpers/gatewayToolDestinations';
 import './platform.css';
 
-type Company = {id:string; name:string; status:string;version:number;logo_version:number;has_logo:boolean};
+type Company = {id:string; name:string;subdomain:string; status:string;version:number;logo_version:number;has_logo:boolean};
 type Member = {user_id:number; email:string; role:string; status:string; version:number};
 type Tool = {key:string; name:string; path:string; available:boolean; rollout_company_id:string|null; status:string; version:number};
 type Detail = {company:Company; role:string|null; activeMember:boolean; canManage:boolean; operator:boolean; members:Member[]; tools:Tool[]};
@@ -31,7 +31,7 @@ export default function Platform({administration=false}:{administration?:boolean
 function CreateCompany({onCreated}:{onCreated:()=>void}) {
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
   return <form className="workspace-field-grid" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);setBusy(true);setMessage('');try{await api('/companies',{name:data.get('name'),slug:data.get('slug')});form.reset();setMessage('Company created. Select it to configure its capabilities.');onCreated();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}>
-    <label>Company name<input name="name" required maxLength={120}/></label><label>Company address<input name="slug" required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="example-marina"/></label><button type="submit" disabled={busy}>Create company</button><p role="status">{message}</p>
+    <label>Company name<input name="name" required maxLength={120}/></label><label>Subdomain (.marineopstech.net)<input name="slug" required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="example-marina"/></label><button type="submit" disabled={busy}>Create company</button><p role="status">{message}</p>
   </form>;
 }
 function CompanyPanel({companyId,administration}:{companyId:string;administration:boolean}) {
@@ -39,7 +39,7 @@ function CompanyPanel({companyId,administration}:{companyId:string;administratio
   useEffect(()=>{const controller=new AbortController();setDetail(null);api('/company?companyId='+companyId,undefined,controller.signal).then(setDetail).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[companyId,revision]);
   async function save(path:string,data:unknown){setBusy(true);setError('');try{await api(path+'?companyId='+companyId,data);setRevision(n=>n+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   return <section aria-busy={busy}><p role="alert">{error}</p><button type="button" disabled={busy} onClick={()=>{setError('');setRevision(n=>n+1);}}>Refresh</button>{!detail ? <p role="status">{error?'Unable to load company.':'Loading company…'}</p> : <>
-    <h2>{detail.company.name}</h2><p>Company status: {detail.company.status}</p>{!administration&&<button disabled={busy} onClick={()=>save('/company-status',{status:detail.company.status==='active'?'suspended':'active',version:detail.company.version})}>{detail.company.status==='active'?'Suspend company':'Enable company'}</button>}<h3>Tools</h3>
+    <h2>{detail.company.name}</h2>{!administration&&detail.operator&&<CompanyAddress key={detail.company.version} company={detail.company} saved={()=>setRevision(n=>n+1)}/>}<p>Company status: {detail.company.status}</p>{!administration&&<button disabled={busy} onClick={()=>save('/company-status',{status:detail.company.status==='active'?'suspended':'active',version:detail.company.version})}>{detail.company.status==='active'?'Suspend company':'Enable company'}</button>}<h3>Tools</h3>
     {detail.tools.filter(tool=>!administration||!isGatewayOnlyTool(tool.key)).map(tool=>{const ready=tool.available&&(!tool.rollout_company_id||tool.rollout_company_id===companyId);return <article key={tool.key}><h4>{tool.name}</h4><p>{ready?tool.status:'Not available for this company yet'}</p>
       {administration&&ready&&tool.status==='enabled'&&detail.activeMember&&<a href={tool.path+(['customers','parts-inventory'].includes(tool.key)?'?companyId='+companyId:'')}>Open {tool.name}</a>}
       {!administration&&detail.operator&&<button disabled={busy||(!ready&&tool.status!=='enabled')} onClick={()=>save('/entitlements',{toolKey:tool.key,status:tool.status==='enabled'?'disabled':'enabled',version:tool.version})}>{tool.status==='enabled'?'Disable':'Enable'} {tool.name}</button>}</article>;})}
@@ -55,4 +55,13 @@ function MemberForm({member,busy,canOwn,save}:{member?:Member;busy:boolean;canOw
     <label>Role<select name="role" defaultValue={member?.role||'member'}><option value="member">Member</option><option value="admin">Administrator</option>{(canOwn||member?.role==='owner')&&<option value="owner">Owner</option>}</select></label>
     <label>Status<select name="status" defaultValue={member?.status||'active'}><option value="active">Active</option><option value="suspended">Suspended</option></select></label><button type="submit">Save member</button>
   </fieldset></form>;
+}
+
+function CompanyAddress({company,saved}:{company:Company;saved:()=>void}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ return <form className="workspace-field-grid" onSubmit={async e=>{e.preventDefault();const data=new FormData(e.currentTarget);setBusy(true);setMessage('');try{const r=await fetch('/_api/company-admin/profile?companyId='+company.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:data.get('name'),subdomain:data.get('subdomain'),version:company.version})});const v=await r.json();if(!r.ok)throw Error(v.error);saved();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}>
+ <label>Company name<input name="name" required maxLength={120} defaultValue={company.name}/></label>
+ <label>Subdomain<input name="subdomain" required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={company.subdomain}/><span>.marineopstech.net</span></label>
+ <p>Company address: https://{company.subdomain}.marineopstech.net. New addresses require DNS and HTTPS activation before users can open them.</p>
+ <button disabled={busy}>Save company details</button><p role="status">{message}</p></form>;
 }

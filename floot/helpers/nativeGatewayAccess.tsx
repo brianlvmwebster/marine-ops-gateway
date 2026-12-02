@@ -25,6 +25,7 @@ export async function nativeGatewayAccess(request:Request):Promise<NativeGateway
  if(process.env.APP_ENV==='production'){
   try{
    const {user}=await companySession(request);
+   const {companyForHost}=await import('../production/company-routing');const company=await companyForHost(platformDatabase(),new URL(request.url).origin);if(company&&company.id!=='00000000-0000-4000-8000-000000000001')throw new GatewayAccessError('This tool is available only in the Lakeview workspace.',403);
    const [member]=await platformDatabase()`select n.email,n.role,n.service_user_id from native_gateway_members n join platform_memberships m on m.user_id=n.auth_user_id join platform_companies c on c.id=m.company_id where n.auth_user_id=${user.id} and n.enabled and m.company_id='00000000-0000-4000-8000-000000000001' and m.status='active' and c.status='active'`;
    if(!member?.service_user_id)throw new GatewayAccessError('Lakeview membership required.',403);
    return {userId:member.service_user_id,email:member.email,role:member.role,authUserId:user.id,displayName:user.displayName,preview:false};

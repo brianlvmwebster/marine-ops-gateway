@@ -3,7 +3,7 @@ import {EncryptJWT,jwtDecrypt,jwtVerify,createRemoteJWKSet,decodeJwt} from 'jose
 const hash=v=>createHash('sha256').update(v).digest('base64url');
 const random=()=>randomBytes(32).toString('base64url');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-const nextPath=v=>typeof v==='string'&&/^\/(?:platform|customers|tools|company\/admin)?$/.test(v)?v:'/';
+const nextPath=v=>typeof v==='string'&&/^\/(?:platform|companies|customers|tools|company\/admin)?$/.test(v)?v:'/';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 export function verifiedLoginIdentity(provider,c){
  if(provider==='microsoft'){

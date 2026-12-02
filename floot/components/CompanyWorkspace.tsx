@@ -7,7 +7,7 @@ import {repairOrdersPath} from '../helpers/repairOrders';
 import styles from './ServiceDashboard.module.css';
 
 type Tool={key:string;name:string;path:string;available:boolean;status:string;rollout_company_id:string|null};
-type Company={id:string;name:string;status:string;membership_status:string;logo_version:number;has_logo:boolean};
+type Company={id:string;name:string;status:string;membership_status:string;logo_version:number;has_logo:boolean;subdomain:string};
 type Workspace={company:Company;companies:Company[];tools:Tool[];role:string;operator:boolean};
 const Context=createContext<Workspace|null>(null);
 export const useCompanyWorkspace=()=>useContext(Context);
@@ -16,7 +16,7 @@ export function CompanyWorkspace({children}:{children:React.ReactNode}){
  const {authState}=useAuth(),location=useLocation();
  const [workspace,setWorkspace]=useState<Workspace|null>(null),[error,setError]=useState('');
  const requested=new URLSearchParams(location.search).get('companyId');
- const standalone=window.location.hostname==='admin.marineopstech.com'||location.pathname==='/platform'||location.pathname==='/login'||location.pathname==='/sign-in'||location.pathname.endsWith('/print');
+ const standalone=['admin.marineopstech.com','www.marineopstech.net'].includes(window.location.hostname)||['/companies','/privacy'].includes(location.pathname)||location.pathname==='/platform'||location.pathname==='/login'||location.pathname==='/sign-in'||location.pathname.endsWith('/print');
  useEffect(()=>{
   if(authState.type!=='authenticated'||standalone){setWorkspace(null);return;}
   const controller=new AbortController();setWorkspace(null);setError('');
@@ -24,7 +24,9 @@ export function CompanyWorkspace({children}:{children:React.ReactNode}){
   void (async()=>{
    const overview=await read('');const companies:Company[]=overview.companies.filter((c:Company)=>c.status==='active'&&c.membership_status==='active');
    let saved='';try{saved=sessionStorage.getItem('marineops.company')||'';}catch{}
-   const company=requested?companies.find(c=>c.id===requested):companies.find(c=>c.id===saved)||companies[0];
+   const hostCompany=companies.find(c=>window.location.hostname===c.subdomain+'.marineopstech.net');
+   const company=import.meta.env.VITE_APP_ENV==='production'?hostCompany:requested?companies.find(c=>c.id===requested):companies.find(c=>c.id===saved)||companies[0];
+   if(company&&requested&&requested!==company.id)throw Error('Open this company at its own address.');
    if(!company)throw Error('No active membership for this company. Contact your company administrator.');
    const detail=await read('/company?companyId='+company.id);
    if(!detail.activeMember)throw Error('Company access unavailable.');
