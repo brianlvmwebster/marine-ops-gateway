@@ -12,6 +12,8 @@ export function loginStore(db:ReturnType<typeof postgres>){return {
    where a.provider='microsoft' and lower(a.provider_user_id)=${providerUserId} and m.enabled
    for update of m`;
   if(!member)return null;
+  const [policy]=await tx`select microsoft from platform_login_policy where user_id=${member.id} for update`;if(!policy?.microsoft)return null;
+  if(!(await tx`select 1 from platform_memberships m join platform_companies c on c.id=m.company_id where m.user_id=${member.id} and m.company_id='00000000-0000-4000-8000-000000000001' and m.status='active' and c.status='active'`).length)return null;
   const id=randomBytes(32).toString('base64url');const now=Date.now();
   await tx`insert into sessions(id,user_id,created_at,last_accessed,expires_at) values(${id},${member.id},now(),now(),now()+interval '1 day')`;
   return {id,createdAt:now,lastAccessed:now};

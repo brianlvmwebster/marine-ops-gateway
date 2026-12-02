@@ -21,11 +21,15 @@ import {serve} from '@hono/node-server';
 import {serveStatic} from '@hono/node-server/serve-static';
 import superjson from 'superjson';
 import {productionOnly,productionRequestOrigin} from './config.ts';
+import {companyLogin} from './company-login.mjs';
+import {companyLoginStore} from './company-login-store.ts';
 import {microsoftLogin,lakeviewTenant} from './microsoft-login.mjs';
 import {loginStore} from './login-store.ts';
 import {setServerSession} from '../helpers/getSetServerSession';
 import {platformDatabase} from '../platform/database.ts';
 import {platformStore} from '../platform/store.ts';
+import {companyAdminHandler,companyAdminStore} from '../platform/admin.ts';
+import {companySession} from '../production/company-session.ts';
 import {platformHandler} from '../platform/http.ts';
 import {nativeGatewayAccess} from '../helpers/nativeGatewayAccess';
 productionOnly();
@@ -47,9 +51,13 @@ app.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');c.
 app.get('/health',c=>c.json({status:'ok',environment:'production',calendarSync:false}));
 app.get('/ready',async c=>{await platformDatabase()`select 1 from platform_companies limit 1`;return c.json({ready:true});});
 app.get('/maps',c=>c.redirect('/mapping'+new URL(c.req.url).search,308));
-const logins=new Map([process.env.PUBLIC_ORIGIN!,process.env.VERIFICATION_ORIGIN].filter((x):x is string=>!!x).map(origin=>[origin,microsoftLogin({tenantId:lakeviewTenant,origin,cookieName:'__session',clientId:process.env.MICROSOFT_CLIENT_ID!,sessionSecret:process.env.JWT_SECRET!,privateKey:process.env.MICROSOFT_PRIVATE_KEY!,certificateThumbprint:process.env.MICROSOFT_CERTIFICATE_THUMBPRINT!},{store:loginStore(platformDatabase()),setSession:setServerSession,saveDockOutlookToken})]));
+const logins=new Map([process.env.PUBLIC_ORIGIN!,process.env.VERIFICATION_ORIGIN,process.env.ADMIN_ORIGIN].filter((x):x is string=>!!x).map(origin=>[origin,microsoftLogin({tenantId:lakeviewTenant,origin,cookieName:'__session',clientId:process.env.MICROSOFT_CLIENT_ID!,sessionSecret:process.env.JWT_SECRET!,privateKey:process.env.MICROSOFT_PRIVATE_KEY!,certificateThumbprint:process.env.MICROSOFT_CERTIFICATE_THUMBPRINT!},{store:loginStore(platformDatabase()),setSession:setServerSession,saveDockOutlookToken})]));
 app.get('/_api/auth/microsoft_login_authorize',async c=>{if(new URL(c.req.url).searchParams.get('calendar')==='1'){const actor=(await nativeGatewayAccess(c.req.raw)).authUserId;await platformStore(platformDatabase()).toolAccess(actor,'00000000-0000-4000-8000-000000000001','dock-scheduler');}return logins.get(new URL(c.req.url).origin)!.authorize(c.req.raw);});
 app.get('/_api/auth/microsoft_login_callback',c=>logins.get(new URL(c.req.url).origin)!.callback(c.req.raw));
+const companyLogins=new Map<string,ReturnType<typeof companyLogin>>();
+for(const origin of [process.env.PUBLIC_ORIGIN,process.env.VERIFICATION_ORIGIN,process.env.ADMIN_ORIGIN].filter((v):v is string=>!!v)){for(const provider of ['microsoft','google']){const prefix=provider==='microsoft'?'COMPANY_MICROSOFT':'GOOGLE_LOGIN';if(process.env[prefix+'_CLIENT_ID']&&process.env[prefix+'_CLIENT_SECRET'])companyLogins.set(origin+':'+provider,companyLogin({provider,origin,clientId:process.env[prefix+'_CLIENT_ID'],clientSecret:process.env[prefix+'_CLIENT_SECRET'],sessionSecret:process.env.JWT_SECRET},{store:companyLoginStore(platformDatabase()),setSession:setServerSession}));}}
+app.get('/_api/auth/company-providers',c=>c.json({microsoft:companyLogins.has(new URL(c.req.url).origin+':microsoft'),google:companyLogins.has(new URL(c.req.url).origin+':google')}));
+for(const provider of ['microsoft','google'])for(const action of ['authorize','callback'] as const)app.get('/_api/auth/company_'+provider+'_'+action,c=>{const login=companyLogins.get(new URL(c.req.url).origin+':'+provider);return login?login[action](c.req.raw):c.json({error:'This sign-in provider has not been configured.'},503);});
 const scheduler=schedulerHandler(platformDatabase(),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/dock/*',c=>scheduler(c.req.raw));
 const objects=productionObjects();
@@ -59,12 +67,12 @@ const mapping=mappingHandler(mappingStore(platformDatabase(),objects),async requ
 app.all('/_api/mapping/*',c=>mapping(c.req.raw));
 const layouts=layoutsHandler(layoutsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/layouts/*',c=>layouts(c.req.raw));
-const customers=customersHandler(customersStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
+const customers=customersHandler(customersStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 const jobParts=jobPartsHandler(jobPartsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
 app.all('/_api/job-parts',c=>jobParts(c.req.raw));
-const parts=partsHandler(partsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
+const parts=partsHandler(partsStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 app.all('/_api/parts',c=>parts(c.req.raw));app.all('/_api/parts/*',c=>parts(c.req.raw));
-const units=unitsHandler(unitsStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
+const units=unitsHandler(unitsStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 app.all('/_api/units',c=>units(c.req.raw));app.all('/_api/units/*',c=>units(c.req.raw));
 app.all('/_api/customers',c=>customers(c.req.raw));app.all('/_api/customers/*',c=>customers(c.req.raw));
 const integration=integrationApiHandler(integrationApiStore(platformDatabase()));
@@ -80,7 +88,9 @@ const quotes=dockQuotesHandler(dockQuoteStore(platformDatabase()),async request=
 app.all('/_api/dock-quotes',c=>quotes(c.req.raw));
 const library=dockLibrary(platformDatabase(),async r=>(await nativeGatewayAccess(r)).authUserId);
 app.all('/_api/dock-library',c=>library(c.req.raw));app.all('/_api/dock-library/*',c=>library(c.req.raw));
-const platform=platformHandler(platformStore(platformDatabase()),async request=>(await nativeGatewayAccess(request)).authUserId);
+const companyAdmin=companyAdminHandler(companyAdminStore(platformDatabase()),async request=>(await companySession(request)).user.id);
+app.all('/_api/company-admin/*',c=>companyAdmin(c.req.raw));
+const platform=platformHandler(platformStore(platformDatabase()),async request=>(await companySession(request)).user.id);
 app.all('/_api/platform',c=>platform(c.req.raw));app.all('/_api/platform/*',c=>platform(c.req.raw));
 app.get('/_api/auth/session',async c=>(await import('../endpoints/auth/session_GET.ts')).handle(c.req.raw));
 // Deliberate allowlist: unlisted integrations, webhooks, cron and legacy dispatch cannot run here.

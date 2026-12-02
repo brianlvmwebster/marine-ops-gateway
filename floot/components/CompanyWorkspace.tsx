@@ -7,7 +7,7 @@ import {repairOrdersPath} from '../helpers/repairOrders';
 import styles from './ServiceDashboard.module.css';
 
 type Tool={key:string;name:string;path:string;available:boolean;status:string;rollout_company_id:string|null};
-type Company={id:string;name:string;status:string;membership_status:string};
+type Company={id:string;name:string;status:string;membership_status:string;logo_version:number;has_logo:boolean};
 type Workspace={company:Company;companies:Company[];tools:Tool[];role:string;operator:boolean};
 const Context=createContext<Workspace|null>(null);
 export const useCompanyWorkspace=()=>useContext(Context);
@@ -16,7 +16,7 @@ export function CompanyWorkspace({children}:{children:React.ReactNode}){
  const {authState}=useAuth(),location=useLocation();
  const [workspace,setWorkspace]=useState<Workspace|null>(null),[error,setError]=useState('');
  const requested=new URLSearchParams(location.search).get('companyId');
- const standalone=location.pathname==='/platform'||location.pathname==='/login'||location.pathname==='/sign-in'||location.pathname.endsWith('/print');
+ const standalone=window.location.hostname==='admin.marineopstech.com'||location.pathname==='/platform'||location.pathname==='/login'||location.pathname==='/sign-in'||location.pathname.endsWith('/print');
  useEffect(()=>{
   if(authState.type!=='authenticated'||standalone){setWorkspace(null);return;}
   const controller=new AbortController();setWorkspace(null);setError('');

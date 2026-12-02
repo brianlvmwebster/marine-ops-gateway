@@ -5,7 +5,7 @@ export const lakeviewTenant='5b007bab-2109-468d-ac89-c12281d41515';
 const hash=value=>createHash('sha256').update(value).digest('base64url');
 const random=()=>randomBytes(32).toString('base64url');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-const safeNext=value=>value==='/dockscheduler/add-job?outlook=connected'?value:typeof value==='string'&&/^\/(?:$|layout-planner\/?$|dock-builder\/?$|dashboard(?:\/[^?#\\]*)?(?:\?[^#\\]*)?$|mapping\/?$|customers\/?$|parts\/?$|repair-orders\/?$|dockscheduler\/?$|admin(?:\/users)?$)/.test(value)?value:'/';
+const safeNext=value=>value==='/platform'?value:value==='/dockscheduler/add-job?outlook=connected'?value:typeof value==='string'&&/^\/(?:$|layout-planner\/?$|dock-builder\/?$|dashboard(?:\/[^?#\\]*)?(?:\?[^#\\]*)?$|mapping\/?$|customers\/?$|parts\/?$|repair-orders\/?$|dockscheduler\/?$|admin(?:\/users)?$)/.test(value)?value:'/';
 
 // Dependencies are explicit so negative token/cookie/replay cases are testable
 // without contacting Microsoft or creating real sessions.

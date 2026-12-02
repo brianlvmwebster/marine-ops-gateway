@@ -1,3 +1,4 @@
+import {CompanyLogo} from '../components/CompanyLogo';
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {NativeGatewayGuard} from '../components/NativeGatewayGuard';
@@ -8,7 +9,7 @@ import {isGatewayOnlyTool} from '../helpers/gatewayToolDestinations';
 export default function CompanyHome(){
  const workspace=useCompanyWorkspace(),{authState}=useAuth();
  const has=(key:string)=>workspace?.tools.some(t=>t.key===key);
- return <NativeGatewayGuard>{workspace&&<main className="company-gateway"><header><div><h1>{workspace.company.name} gateway</h1><p>Choose a tool to get started.</p>{import.meta.env.VITE_APP_ENV==='production'&&<p><Link to="/gateway">Saved gateway links</Link></p>}</div><AccountMenu email={authState.type==='authenticated'?authState.user.email:undefined}/></header>
+ return <NativeGatewayGuard>{workspace&&<main className="company-gateway"><header><div><CompanyLogo company={workspace.company}/><h1>{workspace.company.name} gateway</h1><p>Choose a tool to get started.</p>{import.meta.env.VITE_APP_ENV==='production'&&<p><Link to="/gateway">Saved gateway links</Link></p>}</div><AccountMenu email={authState.type==='authenticated'?authState.user.email:undefined}/></header>
  {workspace.companies.length>1&&<label>Company<select value={workspace.company.id} onChange={e=>{window.location.href=companyUrl('/',e.target.value);}}>{workspace.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
  <nav className="gateway-tool-grid" aria-label="Gateway tools">
  {has('service-desk')&&<Link className="gateway-tool-card" to={companyUrl('/dashboard',workspace.company.id)}><strong>Company Dashboard</strong><span>Your customizable home for customers, service, sales and inventory.</span><span>Open dashboard →</span></Link>}

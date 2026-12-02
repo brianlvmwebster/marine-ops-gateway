@@ -20,6 +20,8 @@ import {stagingOnly} from './config.ts';
 import {stagingLogin,loginPage} from './auth.ts';
 import {platformDatabase} from '../platform/database.ts';
 import {platformStore} from '../platform/store.ts';
+import {companyAdminHandler,companyAdminStore} from '../platform/admin.ts';
+import {companySession} from '../production/company-session.ts';
 import {platformHandler} from '../platform/http.ts';
 import {getServerUserSession} from '../helpers/getServerUserSession';
 import {nativeGatewayAccess} from '../helpers/nativeGatewayAccess';
@@ -60,6 +62,8 @@ const quotes=dockQuotesHandler(dockQuoteStore(platformDatabase()),async request=
 app.all('/_api/dock-quotes',c=>quotes(c.req.raw));
 const library=dockLibrary(platformDatabase(),async r=>(await nativeGatewayAccess(r)).authUserId);
 app.all('/_api/dock-library',c=>library(c.req.raw));app.all('/_api/dock-library/*',c=>library(c.req.raw));
+const companyAdmin=companyAdminHandler(companyAdminStore(platformDatabase()),async request=>(await companySession(request)).user.id);
+app.all('/_api/company-admin/*',c=>companyAdmin(c.req.raw));
 const platform=platformHandler(platformStore(platformDatabase()),async request=>(await getServerUserSession(request)).user.id);
 app.all('/_api/platform',c=>platform(c.req.raw));app.all('/_api/platform/*',c=>platform(c.req.raw));
 app.get('/_api/auth/session',async c=>{try{await nativeGatewayAccess(c.req.raw);const {user}=await getServerUserSession(c.req.raw);return new Response(superjson.stringify({user}));}catch{return c.json({error:'Sign in to staging.'},401);}});

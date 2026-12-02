@@ -1,4 +1,4 @@
-.platform-page{max-width:960px;margin:0 auto;padding:2rem;color:var(--foreground);background:var(--background)}
+.company-admin-logo{display:block;max-width:280px;max-height:100px;object-fit:contain}.platform-page input[type=checkbox]{width:20px;height:20px}.platform-page{max-width:960px;margin:0 auto;padding:2rem;color:var(--foreground);background:var(--background)}
 .platform-page h1,.platform-page h2,.platform-page h3,.platform-page h4{margin:1.5rem 0 .75rem}
 .platform-page p{margin:.75rem 0}.platform-page label{display:inline-flex;flex-direction:column;gap:.4rem;margin:.5rem 1rem .5rem 0}
 .platform-page input,.platform-page select,.platform-page button{font:inherit;padding:.6rem;border:1px solid #788590;border-radius:.4rem;background:var(--background);color:inherit;max-width:100%}

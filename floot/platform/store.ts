@@ -40,7 +40,7 @@ export function platformStore(sql: any) {
         from platform_companies c left join platform_memberships m on m.company_id=c.id and m.user_id=${userId}
         where ${operators.length > 0} or (m.status='active' and c.status='active') order by c.name`;
       const tools = await sql`select key,name,path,available,rollout_company_id from platform_tools order by name`;
-      return {operator: operators.length > 0, companies, tools};
+      return {operator: operators.length > 0, companies:companies.map(({logo,...company}:any)=>({...company,has_logo:!!logo})), tools};
     },
     async company(userId: number, companyId: string) {
       const ops = await sql`select user_id from platform_operators where user_id=${userId}`;
@@ -54,7 +54,8 @@ export function platformStore(sql: any) {
       const tools = await sql`select t.key,t.name,t.path,t.available,t.rollout_company_id,
         coalesce(e.status,'disabled') as status,coalesce(e.version,0) as version
         from platform_tools t left join platform_entitlements e on e.tool_key=t.key and e.company_id=${companyId} order by t.name`;
-      return {company:companies[0],role:access?.role || null,activeMember:access?.status==='active'&&access?.company_status==='active',canManage,operator:!!ops.length,members,tools};
+      const {logo,...company}=companies[0];
+      return {company:{...company,has_logo:!!logo},role:access?.role || null,activeMember:access?.status==='active'&&access?.company_status==='active',canManage,operator:!!ops.length,members,tools};
     },
     async createCompany(actor: number, input: {slug: string; name: string}) {
       return sql.begin(async (tx: any) => {

@@ -1,3 +1,5 @@
+import {companySession} from '../production/company-session';
+import {platformDatabase} from '../platform/database';
 import {CookieName} from './getSetServerSession';
 import {stagingOnly} from '../staging/config';
 import {sql} from 'kysely';
@@ -20,6 +22,14 @@ export async function nativeMemberForMicrosoftUser(user:{id:number;email:string;
 }
 export async function nativeGatewayAccess(request:Request):Promise<NativeGatewayAccess>{
  requireGatewayOrigin(request);
+ if(process.env.APP_ENV==='production'){
+  try{
+   const {user}=await companySession(request);
+   const [member]=await platformDatabase()`select n.email,n.role,n.service_user_id from native_gateway_members n join platform_memberships m on m.user_id=n.auth_user_id join platform_companies c on c.id=m.company_id where n.auth_user_id=${user.id} and n.enabled and m.company_id='00000000-0000-4000-8000-000000000001' and m.status='active' and c.status='active'`;
+   if(!member?.service_user_id)throw new GatewayAccessError('Lakeview membership required.',403);
+   return {userId:member.service_user_id,email:member.email,role:member.role,authUserId:user.id,displayName:user.displayName,preview:false};
+  }catch(error){if(error instanceof GatewayAccessError)throw error;throw new GatewayAccessError();}
+ }
  if(process.env.APP_ENV==='staging'){
   stagingOnly();
   const {user}=await getServerUserSession(request).catch(()=>{throw new GatewayAccessError();});

@@ -1,8 +1,9 @@
+import {CompanyAdmin} from '../components/CompanyAdmin';
 import React, {useEffect, useState} from 'react';
 import {isGatewayOnlyTool} from '../helpers/gatewayToolDestinations';
 import './platform.css';
 
-type Company = {id:string; name:string; status:string;version:number};
+type Company = {id:string; name:string; status:string;version:number;logo_version:number;has_logo:boolean};
 type Member = {user_id:number; email:string; role:string; status:string; version:number};
 type Tool = {key:string; name:string; path:string; available:boolean; rollout_company_id:string|null; status:string; version:number};
 type Detail = {company:Company; role:string|null; activeMember:boolean; canManage:boolean; operator:boolean; members:Member[]; tools:Tool[]};
@@ -18,7 +19,7 @@ export default function Platform({administration=false}:{administration?:boolean
   const [error,setError]=useState('');
   const [revision,setRevision]=useState(0);
   useEffect(()=>{const controller=new AbortController();setOverview(null);setError('');api(administration?'':'/operator',undefined,controller.signal).then(value=>{if(administration)value.companies=value.companies.filter((c:any)=>c.status==='active'&&c.membership_status==='active');setOverview(value);setCompanyId(id=>id||value.companies.find((c:Company)=>c.id===new URLSearchParams(location.search).get('companyId'))?.id||value.companies[0]?.id||'');}).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[revision,administration]);
-  return <main className="platform-page">{!administration&&<nav><a href="/">Gateway</a> · <a href="/login">Sign in</a></nav>}<h1>{administration?'Company administration':'Platform administration'}</h1>
+  return <main className="platform-page">{!administration&&<nav><a href="/">Gateway</a> · <a href="/login">Sign in</a></nav>}<h1>{administration?'Company administration':'Marine Ops administration'}</h1>
     <p>{administration?'Manage company members and their roles.':'Enable or suspend companies and control their available capabilities.'}</p>{error && <p role="alert">{error}</p>}
     {!overview && !error && <p role="status">Loading companies…</p>}
     {overview && <><label>Company <select value={companyId} onChange={e=>setCompanyId(e.target.value)}><option value="" disabled>Select a company</option>{overview.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -41,7 +42,8 @@ function CompanyPanel({companyId,administration}:{companyId:string;administratio
     <h2>{detail.company.name}</h2><p>Company status: {detail.company.status}</p>{!administration&&<button disabled={busy} onClick={()=>save('/company-status',{status:detail.company.status==='active'?'suspended':'active',version:detail.company.version})}>{detail.company.status==='active'?'Suspend company':'Enable company'}</button>}<h3>Tools</h3>
     {detail.tools.filter(tool=>!administration||!isGatewayOnlyTool(tool.key)).map(tool=>{const ready=tool.available&&(!tool.rollout_company_id||tool.rollout_company_id===companyId);return <article key={tool.key}><h4>{tool.name}</h4><p>{ready?tool.status:'Not available for this company yet'}</p>
       {administration&&ready&&tool.status==='enabled'&&detail.activeMember&&<a href={tool.path+(['customers','parts-inventory'].includes(tool.key)?'?companyId='+companyId:'')}>Open {tool.name}</a>}
-      {!administration&&detail.operator&&<button disabled={busy||(!administration&&ready&&tool.status!=='enabled')} onClick={()=>save('/entitlements',{toolKey:tool.key,status:tool.status==='enabled'?'disabled':'enabled',version:tool.version})}>{tool.status==='enabled'?'Disable':'Enable'} {tool.name}</button>}</article>;})}
+      {!administration&&detail.operator&&<button disabled={busy||(!ready&&tool.status!=='enabled')} onClick={()=>save('/entitlements',{toolKey:tool.key,status:tool.status==='enabled'?'disabled':'enabled',version:tool.version})}>{tool.status==='enabled'?'Disable':'Enable'} {tool.name}</button>}</article>;})}
+    {!administration&&detail.operator&&<CompanyAdmin companyId={companyId} logoVersion={detail.company.logo_version} hasLogo={detail.company.has_logo} onLogoSaved={()=>setRevision(n=>n+1)}/>}
     {administration&&detail.canManage && <><h3>Members</h3><p>Add people who have already registered. Owners manage administrators; only platform operators enable tools.</p>
       {detail.members.map(member=><MemberForm key={member.user_id+':'+member.version} member={member} busy={busy} canOwn={detail.operator||detail.role==='owner'} save={save}/>)}
       <h4>Add member</h4><MemberForm busy={busy} canOwn={detail.operator||detail.role==='owner'} save={save}/></>}

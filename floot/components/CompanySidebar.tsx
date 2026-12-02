@@ -1,3 +1,4 @@
+import {CompanyLogo} from './CompanyLogo';
 import React, { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu } from 'lucide-react';
@@ -58,7 +59,7 @@ export function CompanySidebar({ tab, onTab }: { tab?: string; onTab?: (tab: str
   }
   return <aside className="company-sidebar" aria-label="Company navigation">
     <div className="company-nav-head">
-      <Link className="company-nav-title" to={companyUrl('/', company.id)}>{company.name}</Link>
+      <Link className="company-nav-title" to={companyUrl('/', company.id)}><CompanyLogo company={company}/>{company.name}</Link>
       <button type="button" className="company-nav-toggle workspace-button" aria-expanded={expanded}
         aria-controls={navId} onClick={() => setExpanded(value => !value)}><Menu size={16} aria-hidden="true" /> Menu</button>
     </div>
