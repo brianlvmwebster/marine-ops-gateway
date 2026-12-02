@@ -37,15 +37,12 @@ export async function handle(request: Request) {
   } catch (error) {
     if(error instanceof Error&&error.name==='GatewayAccessError')return gatewayFailure(error);
     if (error instanceof NotAuthenticatedError) {
-      return new Response(
-        superjson.stringify({ error: "Not authenticated" }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+      const response = new Response(
+        superjson.stringify({ success: true, message: "Logged out successfully" }),
+        { headers: { "Content-Type": "application/json" } }
       );
+      clearServerSession(response);
+      return response;
     }
     console.error("Logout error:", error);
     return new Response(

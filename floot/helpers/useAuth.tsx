@@ -2,12 +2,11 @@ import React, {
   createContext,
   useContext,
   useCallback,
-  useRef,
-  useEffect,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSession } from "../endpoints/auth/session_GET.schema";
 import { postLogout } from "../endpoints/auth/logout_POST.schema";
+import { completeLogout } from "./logout-flow.mjs";
 import { User } from "./User";
 
 // React Query key for auth session. Make sure to optimistically update user infos using this.
@@ -78,12 +77,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           : { type: "unauthenticated" };
 
   const logout = useCallback(async () => {
-    // Optimistically update UI
-    queryClient.setQueryData(AUTH_QUERY_KEY, null);
-    // Make the actual API call
-    await postLogout();
-    // Invalidate all queries after login so previous user's state don't corrupt new user state.
-    queryClient.resetQueries();
+    await completeLogout({
+      queryClient,
+      postLogout,
+      production: import.meta.env.VITE_APP_ENV === 'production',
+      redirect: (url: string) => window.location.replace(url),
+    });
   }, [queryClient]);
 
   // This should only be used for login. For user profile changes, create separate endpoints and react query hooks

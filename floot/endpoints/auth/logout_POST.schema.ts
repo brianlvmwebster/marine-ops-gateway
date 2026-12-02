@@ -27,6 +27,8 @@ export const postLogout = async (
       ...(init?.headers ?? {}),
     },
   });
-  return superjson.parse<OutputType>(await result.text());
+  const output = superjson.parse<OutputType>(await result.text());
+  if (!result.ok) throw new Error("error" in output ? output.message || output.error : "Sign out failed. Please retry.");
+  return output;
 };
 
