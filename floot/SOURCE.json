@@ -469,7 +469,7 @@
     "helpers/dockBuilderData5.tsx": "25b91e3d1cb128145855854505096d6e85b5fcf5bee459b0db01972d9d237613",
     "helpers/dockBuilderData6.tsx": "db70ca7416b6165d7dbcd41b218f0515d9f462a03c5acc6c50d7677e8be1a70a",
     "helpers/dockBuilderData7.tsx": "46e4c2461ed4de0bfc707cf2c7ffa3d8c22507407698e943611ac36db14b495b",
-    "helpers/dockBuilderData8.tsx": "aca949ee6bf3dc5c6a54888c3045985a749c26e9fd5db639637d6ec57613b53e",
+    "helpers/dockBuilderData8.tsx": "83276152e797d883a08be13ec2d667b3f27a21edff6c52c157c89b38769727df",
     "helpers/gatewayPolicy.spec.tsx": "64e4d11b20e37b90f929b0f2ba0c127e0e775fad8432ff86e809f30c7bb82fd6",
     "helpers/gatewayPolicy.tsx": "43e6b6d57c28072a41ccef66ef7bcd66df50ceca71024be6df9d9fa7ab6fd618",
     "helpers/gatewayResponse.tsx": "787c48dec5abde096a530e4e709c24f9ae3d297c3525474b7cab6db4a639e289",
@@ -969,7 +969,7 @@
     "static/__dev/notes/configurable-dashboard-calendar.md": "c8c613d191e029605c51939b3ded75a336f053f348640f0cd123142e44c03c28",
     "static/__dev/notes/dashboard-widgets-review.md": "68880c9679eed452d3cd04bd4eb6c78d1e97f3d50a22119ee9d037a54457c718",
     "static/__dev/notes/dock-builder-gateway.md": "737cac1ff195ee93ce0ee955ca6f53e3451d7f7e23086d7c7bde057a57a8981a",
-    "static/__dev/notes/dock-builder-source.json": "a2030a38496b04f589e9034df0728a6690ed401e4efcded6b67b6b00d3fc33fb",
+    "static/__dev/notes/dock-builder-source.json": "1e33dd7c0b1235677f948b618ad547a936c0b5f06c4ce6798c1f0208e5de8342",
     "static/__dev/notes/dockscheduler-microsoft-sso.md": "e910a7d15d6d6bfd0f4df9b73935877199a6f498e55d3e1b0037a2b78c3879db",
     "static/__dev/notes/dockscheduler-route.md": "3e19b64e27dbf42d46bef0e45f7ee86b2ff7d88db302e6cf4e4528758647d291",
     "static/__dev/notes/floot-gateway-production.md": "ce3d235dd28dbcfc735e91047da9659d177c419dc77368ff0eb9e3c003cfc766",
@@ -1021,7 +1021,7 @@
     "tests/production-storage.test.mjs": "9eea02a4d493d8f252158bf9005b2c4b60a84626d7a569fb57bb5f74e279e1b2",
     "tests/staging.test.mjs": "bd2175dd6d75eafdc58ccc76f4904fbf1368a06cd2f7aa0dfad80347485fffd4",
     "vite.config.ts": "18a11a60f665959c7174e337658f81cfe7baa5abb3de445815fc081c6b799336",
-    "helpers/dockBuilderData9.tsx": "55cfb5bc78345d8d6220e4052263e1f01f9113b870d54edf529c0c22177aa152"
+    "helpers/dockBuilderData9.tsx": "c71507a19a113fcc626e42cd8ad0a7b03650c3e6e2f346debdd86b9008d84c24"
   },
-  "dockBuilderSourceCommit": "1fb911d772683921cfd3beb86b3463a2067298c4"
+  "dockBuilderSourceCommit": "4fa1b5a753f938373ee7c12ae4c4f8dac3c2f949"
 }
