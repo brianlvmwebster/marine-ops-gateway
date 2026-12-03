@@ -1,9 +1,7 @@
-name: Floot source build
+name: Historical snapshot build (manual only)
+# Mirror retired December 3, 2026. Never required for platform changes.
 on:
-  push:
-    branches: [development]
-  pull_request:
-    paths: ['floot/**']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

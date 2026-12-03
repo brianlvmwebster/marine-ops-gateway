@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Service dashboard integration
+# Retired gateway mirror workflow — December 3, 2026
 
-The user authorized migrating the gateway from Vercel into the existing Floot Marine Service Desk project, production lakeviewwebster.marineopstech.net with service at /dashboard/. The Floot source is authoritative in service-dashboard development. This repository development branch backs it up in floot/ via scripts/sync-floot.mjs; never hand-edit that mirror. Commit/push both development branches and check their source builds after changes. Publish verified releases on Floot. The prior Next.js implementation and preproduction branch remain for rollback; do not redeploy them routinely. Keep main stable, preserve native Microsoft/whitelist checks, and do not resume Outlook syncing.
+This repository retains the legacy Next.js gateway and a frozen floot/ snapshot. Active platform development belongs in C:/Projects/marine-ops-core, GitHub brianlvmwebster/service-dashboard. Follow that repository's docs/WORKFLOW.md.
+
+Do not run source synchronization, require a mirror commit/build, publish Floot, or routinely redeploy this legacy gateway. scripts/sync-floot.mjs is a retired-command guard. The mirror build is manual-only for explicitly requested historical checks.
+
+Preserve floot/ and SOURCE.json unchanged as a historical snapshot, including its historical AGENTS.md and workflow notes; those are not active instructions for platform work. The snapshot is not a current source checkout or a guaranteed rollback deployment. Keep main/preproduction stable. Preserve credentials, data and integration settings. Do not overwrite unrelated local edits.

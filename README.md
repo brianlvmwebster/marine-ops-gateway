@@ -1,4 +1,12 @@
-# Marine Ops Gateway
+# Marine Ops gateway — legacy reference
+
+**Mirror retired December 3, 2026.** Active platform source is [brianlvmwebster/service-dashboard](https://github.com/brianlvmwebster/service-dashboard), checked out at `C:/Projects/marine-ops-core`. Follow its [current workflow](https://github.com/brianlvmwebster/service-dashboard/blob/development/docs/WORKFLOW.md).
+
+The floot/ directory and SOURCE.json are frozen historical reference. The sync command now exits without writing files; the snapshot build runs only when manually requested. Platform changes no longer require a commit or build here. No snapshot contents, deployment, database or backup were deleted by this retirement.
+
+## Historical gateway setup (not the current production workflow)
+
+The remainder describes superseded implementations. Do not use it to select the current host, authentication provider, domain or release process.
 
 The production gateway is migrating to Floot at `https://lakeviewwebster.marineopstech.net`. Native source and its manifest are in `floot/` on the development branch; see [the production workflow](docs/FLOOT-PRODUCTION.md). The Next.js/Vercel implementation below remains available for rollback.
 
